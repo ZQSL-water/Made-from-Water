@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>你是属什么的？ - 十二生肖汉语学习</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Poppins', 'Roboto', 'Noto Sans CJK', sans-serif;
+            background: linear-gradient(145deg, #fff9ef 0%, #ffe6c9 100%);
+            color: #3e2a1f;
+            line-height: 1.5;
+            padding: 20px;
+        }
+
+        .main-container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: rgba(255, 248, 235, 0.9);
+            border-radius: 48px;
+            box-shadow: 0 25px 45px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .hero {
+            background: linear-gradient(135deg, #d4511e, #f8a35e);
+            padding: 2rem;
+            color: white;
+            text-align: center;
+            border-bottom-left-radius: 48px;
+            border-bottom-right-radius: 48px;
+        }
+
+        h1 {
+            font-size: 3rem;
+            letter-spacing: 2px;
+            text-shadow: 4px 4px 0 #b13e1f;
+            margin-bottom: 0.5rem;
+        }
+
+        .sub {
+            font-size: 1.2rem;
+            opacity: 0.95;
+            margin-bottom: 2rem;
+        }
+
+        .zodiac-query {
+            background: rgba(255,255,240,0.2);
+            backdrop-filter: blur(8px);
+            border-radius: 60px;
+            padding: 1rem 2rem;
+            display: inline-flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 1rem;
+            align-items: center;
+            margin-top: 0.5rem;
+        }
+
+        .zodiac-query input {
+            padding: 12px 20px;
+            font-size: 1.1rem;
+            border: none;
+            border-radius: 48px;
+            width: 180px;
+            outline: none;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .zodiac-query button {
+            background: #ffdd99;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 48px;
+            font-weight: bold;
+            font-size: 1rem;
+            color: #a23b12;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .zodiac-query button:hover {
+            background: #ffc267;
+            transform: scale(1.02);
+        }
+
+        .query-result {
+            margin-top: 12px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            background: #fff1e0;
+            display: inline-block;
+            padding: 6px 20px;
+            border-radius: 40px;
+            color: #c24b1e;
+        }
+
+        .animal-badge {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .content-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+            padding: 2rem;
+        }
+
+        .card {
+            width: 100%;
+            background: white;
+            border-radius: 36px;
+            padding: 1.8rem;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.05);
+            border: 1px solid #ffddb0;
+        }
+
+        .card h2 {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-left: 12px solid #f47c3c;
+            padding-left: 18px;
+            margin-bottom: 1.5rem;
+            color: #b64926;
+        }
+
+        .vocab-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .vocab-item {
+            flex: 1;
+            min-width: 130px;
+            background: #fff3e6;
+            border-radius: 24px;
+            padding: 12px 8px;
+            text-align: center;
+            font-weight: bold;
+            border: 1px solid #ffcd94;
+        }
+
+        .vocab-item .hanzi {
+            font-size: 1.6rem;
+            font-weight: bold;
+            color: #000;
+        }
+
+        .vocab-item .pinyin {
+            font-size: 0.8rem;
+            color: #c06d38;
+        }
+
+        .vocab-item .meaning {
+            font-size: 0.75rem;
+            color: #7c5a3e;
+        }
+
+        .audio-btn {
+            background: #ffe0b5;
+            border: none;
+            border-radius: 20px;
+            padding: 6px 12px;
+            margin-top: 8px;
+            cursor: pointer;
+        }
+
+        .pattern-box {
+            background: #fef5e8;
+            border-radius: 24px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+
+        .pattern-sentence {
+            font-size: 1.1rem;
+            background: #fae6cf;
+            padding: 12px;
+            border-radius: 20px;
+            margin: 10px 0;
+        }
+
+        .bilingual-line {
+            font-size: 0.85rem;
+            color: #b45f2b;
+            font-style: italic;
+        }
+
+        .zodiac-icons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+            margin: 20px 0;
+        }
+
+        .icon-link {
+            text-align: center;
+            background: #fcebd9;
+            border-radius: 60px;
+            padding: 8px 12px;
+            min-width: 70px;
+        }
+
+        .icon-emoji {
+            font-size: 2.4rem;
+        }
+
+        .chat-area {
+            background: #f8efe3;
+            border-radius: 24px;
+            padding: 1rem;
+            height: 260px;
+            overflow-y: auto;
+            margin-bottom: 15px;
+        }
+
+        .message {
+            margin: 8px;
+            padding: 10px 16px;
+            border-radius: 24px;
+            max-width: 80%;
+        }
+
+        .bot {
+            background: #ffe1bd;
+            align-self: flex-start;
+        }
+
+        .user {
+            background: #d9e8ff;
+            align-self: flex-end;
+        }
+
+        .chat-input-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-input-group input {
+            flex: 1;
+            padding: 12px;
+            border-radius: 36px;
+            border: 1px solid #e7c9aa;
+        }
+
+        .text-content {
+            background: #fff9ef;
+            border-radius: 24px;
+            padding: 1.2rem;
+            font-size: 1rem;
+            line-height: 1.8;
+            text-align: center;
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+
+        button {
+            background: #f4a261;
+            color: white;
+            border: none;
+            border-radius: 30px;
+            padding: 10px 18px;
+            cursor: pointer;
+        }
+
+        footer {
+            text-align: center;
+            padding: 1.5rem;
+            background: #fae1b3;
+            font-size: 0.8rem;
+        }
+
+        .lesson-modal{
+            position:fixed;
+            top:0; left:0; width:100%; height:100%;
+            background:rgba(0,0,0,0.5);
+            display:flex; align-items:center; justify-content:center;
+            z-index:9999; opacity:0; pointer-events:none;
+        }
+        .lesson-modal.show{ opacity:1; pointer-events:all; }
+        .modal-content{
+            background:white; border-radius:24px; padding:24px;
+            width:90%; max-width:800px; max-height:85vh; overflow-y:auto;
+        }
+        .close-btn{
+            position:absolute; top:16px; right:20px;
+            background:#f44336; color:white;
+            width:36px; height:36px; border-radius:50%;
+            border:none; cursor:pointer;
+        }
+
+        .chat-item { display: flex; gap: 12px; margin: 12px 0; align-items: flex-start; }
+        .chat-avatar { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; }
+        .chat-bubble { padding: 12px 16px; border-radius: 16px; max-width: 75%; line-height: 1.6; }
+        .wang { background: #42a5f5; }
+        .li { background: #66bb6a; }
+        .bubble-wang { background: #e3f2fd; color: #0d47a1; }
+        .bubble-li { background: #f1f8e9; color: #1b5e20; }
+        
+        /* 课文音频喇叭样式 */
+        .lesson-audio-btn {
+            background: #fff0e0;
+            border: 2px solid #ff9800;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            font-size: 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-left: 12px;
+            vertical-align: middle;
+        }
+        .lesson-audio-btn:hover {
+            background: #ff9800;
+            color: white;
+            transform: scale(1.1);
+        }
+        .lesson-title {
+            display: flex;
+            align-items: center;
+            margin: 20px 0 10px;
+        }
+    </style>
+</head>
+<body>
+<div class="main-container">
+    <div class="hero">
+        <h1>🐉 你是属什么的？🐅</h1>
+        <div class="sub">✨ ¿Qué animal eres? / Estudio de los 12 animales del zodiaco chino ✨</div>
+        <div class="zodiac-query">
+            <input type="number" id="yearInput" placeholder="Ej: 1996 / Año de nacimiento" value="2000">
+            <button id="checkZodiacBtn">🔍 Consultar / Buscar</button>
+            <div id="zodiacResult" class="query-result">✨ Introduce un año para ver tu animal ✨</div>
+        </div>
+        <div class="animal-badge" id="quickZodiacIcons"></div>
+    </div>
+
+    <div class="content-grid">
+        <div class="card">
+            <h2>📖 1. 生词学习 · 读音练习<br><span style="font-size:0.8rem;">Vocabulario + Pronunciación</span></h2>
+            <div id="vocabularyList" class="vocab-grid"></div>
+        </div>
+
+        <div class="card">
+            <h2>✍️ 2. 句型学习：“是……的”<br><span style="font-size:0.8rem;">Estructura gramatical</span></h2>
+            <div class="pattern-box">
+                <div><strong>结构 / Estructura:</strong> 主语 + 是 + [tiempo/forma/lugar] + 的</div>
+                <div class="pattern-sentence" id="sentenceExample">我是1995年出生的。</div>
+                <div class="bilingual-line" id="sentenceExampleEs">Nací en 1995.</div>
+                <div style="margin-top:10px;">
+                    <button id="nextPatternBtn">Siguiente / 下一句</button>
+                    <button id="speakPatternBtn">Leer / 朗读</button>
+                </div>
+            </div>
+            <div class="zodiac-icons" id="zodiacImageLinks"></div>
+        </div>
+
+        <div class="card">
+            <h2>🤖 3. 对话练习<br><span style="font-size:0.8rem;">Práctica de diálogo</span></h2>
+            <div class="chat-area" id="chatBox">
+                <div class="message bot">🐉 ¡Hola! ¿De qué signo eres?</div>
+            </div>
+            <div class="chat-input-group">
+                <input type="text" id="chatInput" placeholder="Escribe tu respuesta... / 输入回答">
+                <button id="sendChatBtn">Enviar / 发送</button>
+                <button id="clearChatBtn">Limpiar / 清空</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>📚 4. 课文学习<br><span style="font-size:0.8rem;">Texto completo</span></h2>
+            <div class="text-content" id="openFullLessonBtn">
+                👉 点击打开完整课文 / Haz clic para abrir el texto
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>📝 5. 试题库<br><span style="font-size:0.8rem;">Banco de preguntas</span></h2>
+            <div class="text-content" onclick="window.open('试题库.html','_blank')">
+                👉 点击进入试题库 / Haz clic para entrar
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>🎮 6. 单词连连看<br><span style="font-size:0.8rem;">Juego de Palabras</span></h2>
+            <div class="text-content" onclick="window.open('单词连连看.html','_blank')">
+                👉 点击开始游戏 / Haz clic para jugar
+            </div>
+        </div>
+
+    </div>
+
+    <footer>🎋 Plataforma de aprendizaje de chino | 十二生肖</footer>
+</div>
+
+<div class="lesson-modal" id="lessonModal">
+    <div class="modal-content">
+        <button class="close-btn" id="closeLessonBtn">×</button>
+        <h2 style="text-align:center; color:#d32f2f; margin-bottom:20px;">课文</h2>
+        
+        <!-- 课文一 -->
+        <div class="lesson-title">
+            <h3>课文一：十二生肖</h3>
+            <button class="lesson-audio-btn" onclick="playLessonAudio(1)">🔊</button>
+        </div>
+        <div style="display:flex; gap:16px; align-items:center; margin-bottom:16px;">
+            <div style="flex:1;">
+                <div class="chat-item"><div class="chat-avatar wang">王月</div><div class="chat-bubble bubble-wang">李明，你知道十二生肖吗？</div></div>
+                <div class="chat-item"><div class="chat-avatar li">李明</div><div class="chat-bubble bubble-li">知道一点儿，我是属龙的。你呢？</div></div>
+                <div class="chat-item"><div class="chat-avatar wang">王月</div><div class="chat-bubble bubble-wang">我属兔。我弟弟也属兔，但他比我小很多。</div></div>
+                <div class="chat-item"><div class="chat-avatar li">李明</div><div class="chat-bubble bubble-li">那你的家人是属什么的？</div></div>
+                <div class="chat-item"><div class="chat-avatar wang">王月</div><div class="chat-bubble bubble-wang">我爸爸属猴，妈妈属鸡。</div></div>
+                <div class="chat-item"><div class="chat-avatar li">李明</div><div class="chat-bubble bubble-li">我妈妈属羊，我爸爸属牛。</div></div>
+                <div class="chat-item"><div class="chat-avatar wang">王月</div><div class="chat-bubble bubble-wang">十二生肖很有意思，每年都不一样。</div></div>
+                <div class="chat-item"><div class="chat-avatar li">李明</div><div class="chat-bubble bubble-li">对，今年是马年，明年是羊年。</div></div>
+            </div>
+            <img src="图片/马年.png" style="width:180px; border-radius:12px; flex-shrink:0;" alt="马年">
+        </div>
+
+        <!-- 课文二 -->
+        <div class="lesson-title">
+            <h3>课文二：家乡</h3>
+            <button class="lesson-audio-btn" onclick="playLessonAudio(2)">🔊</button>
+        </div>
+        <div style="display:flex; gap:16px; align-items:center; margin-bottom:16px;">
+            <div style="flex:1;">
+                <div class="chat-item"><div class="chat-avatar li">李明</div><div class="chat-bubble bubble-li">王月，你是哪里的？</div></div>
+                <div class="chat-item"><div class="chat-avatar wang">王月</div><div class="chat-bubble bubble-wang">我是北京的。你是哪里的？</div></div>
+                <div class="chat-item"><div class="chat-avatar li">李明</div><div class="chat-bubble bubble-li">我是巴西人，我的家在巴西利亚。</div></div>
+                <div class="chat-item"><div class="chat-avatar wang">王月</div><div class="chat-bubble bubble-wang">巴西利亚大吗？</div></div>
+                <div class="chat-item"><div class="chat-avatar li">李明</div><div class="chat-bubble bubble-li">非常大，人也很多。北京也很大吗？</div></div>
+                <div class="chat-item"><div class="chat-avatar wang">王月</div><div class="chat-bubble bubble-wang">对，北京也很大，有一千多万人口。</div></div>
+            </div>
+            <img src="图片/北京.png" style="width:180px; border-radius:12px; flex-shrink:0;" alt="北京">
+        </div>
+
+        <!-- 课文三 -->
+        <div class="lesson-title">
+            <h3>课文三：出行方式</h3>
+            <button class="lesson-audio-btn" onclick="playLessonAudio(3)">🔊</button>
+        </div>
+        <div style="display:flex; gap:16px; align-items:center; margin-bottom:16px;">
+            <div style="flex:1;">
+                <div class="chat-item"><div class="chat-avatar wang">王月</div><div class="chat-bubble bubble-wang">李明，你今天是怎么来学校的？</div></div>
+                <div class="chat-item"><div class="chat-avatar li">李明</div><div class="chat-bubble bubble-li">我是坐地铁来的，差不多20分钟。你呢？</div></div>
+                <div class="chat-item"><div class="chat-avatar wang">王月</div><div class="chat-bubble bubble-wang">我走路来的，我家离学校很近。</div></div>
+                <div class="chat-item"><div class="chat-avatar li">李明</div><div class="chat-bubble bubble-li">走路很好，可以锻炼身体。</div></div>
+                <div class="chat-item"><div class="chat-avatar wang">王月</div><div class="chat-bubble bubble-wang">对，而且不用花钱。下雨的时候我就坐公交车。</div></div>
+                <div class="chat-item"><div class="chat-avatar li">李明</div><div class="chat-bubble bubble-li">我有时候也骑自行车，但是路上车很多。</div></div>
+                <div class="chat-item"><div class="chat-avatar wang">王月</div><div class="chat-bubble bubble-wang">在中国，很多人骑摩托车上班。</div></div>
+                <div class="chat-item"><div class="chat-avatar li">李明</div><div class="chat-bubble bubble-li">真的吗？我觉得摩托车很快，但是要注意安全。</div></div>
+            </div>
+            <img src="图片/地铁.jpg" style="width:180px; border-radius:12px; flex-shrink:0;" alt="地铁">
+        </div>
+    </div>
+</div>
+
+<script>
+    const zodiacs = [
+        { name:"鼠",pinyin:"shǔ",meaning:"Rata / 鼠",emoji:"🐭" },
+        { name:"牛",pinyin:"niú",meaning:"Buey / 牛",emoji:"🐮" },
+        { name:"虎",pinyin:"hǔ",meaning:"Tigre / 虎",emoji:"🐯" },
+        { name:"兔",pinyin:"tù",meaning:"Conejo / 兔",emoji:"🐰" },
+        { name:"龙",pinyin:"lóng",meaning:"Dragón / 龙",emoji:"🐲" },
+        { name:"蛇",pinyin:"shé",meaning:"Serpiente / 蛇",emoji:"🐍" },
+        { name:"马",pinyin:"mǎ",meaning:"Caballo / 马",emoji:"🐴" },
+        { name:"羊",pinyin:"yáng",meaning:"Cabra / 羊",emoji:"🐑" },
+        { name:"猴",pinyin:"hóu",meaning:"Mono / 猴",emoji:"🐵" },
+        { name:"鸡",pinyin:"jī",meaning:"Gallo / 鸡",emoji:"🐔" },
+        { name:"狗",pinyin:"gǒu",meaning:"Perro / 狗",emoji:"🐶" },
+        { name:"猪",pinyin:"zhū",meaning:"Cerdo / 猪",emoji:"🐷" }
+    ];
+
+    const extraVocab = [
+        {hanzi:"出生",pinyin:"chū shēng",meaning:"nacer / 出生"},
+        {hanzi:"年份",pinyin:"nián fèn",meaning:"año / 年份"},
+        {hanzi:"属相",pinyin:"shǔ xiàng",meaning:"signo / 属相"},
+        {hanzi:"生肖",pinyin:"shēng xiào",meaning:"zodiaco / 生肖"}
+    ];
+
+    let allVocab = [];
+    zodiacs.forEach(item => {
+        allVocab.push({
+            hanzi: item.name,
+            pinyin: item.pinyin,
+            meaning: item.meaning,
+            emoji: item.emoji
+        });
+    });
+    extraVocab.forEach(item => {
+        allVocab.push({
+            hanzi: item.hanzi,
+            pinyin: item.pinyin,
+            meaning: item.meaning,
+            emoji: ""
+        });
+    });
+
+    function speakText(text){
+        let u = new SpeechSynthesisUtterance(text);
+        u.lang='zh-CN'; u.rate=0.9;
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(u);
+    }
+
+    function renderVocabulary(){
+        const c = document.getElementById('vocabularyList');
+        c.innerHTML='';
+        allVocab.forEach(v=>{
+            let d = document.createElement('div');
+            d.className='vocab-item';
+            const emojiHtml = v.emoji ? v.emoji + ' ' : '';
+            d.innerHTML=`
+                <div class="hanzi">${emojiHtml}${v.hanzi}</div>
+                <div class="pinyin">${v.pinyin}</div>
+                <div class="meaning">${v.meaning}</div>
+                <button class="audio-btn">🔊 Escuchar</button>
+            `;
+            d.querySelector('.audio-btn').onclick=()=>speakText(v.hanzi);
+            c.appendChild(d);
+        });
+    }
+
+    const patterns = [
+        {cn:"我是坐飞机来的。",es:"Vine en avión."},
+        {cn:"他是在北京学习的。",es:"Él estudió en Beijing."},
+        {cn:"我们是昨天到的。",es:"Llegamos ayer."}
+    ];
+    let pIdx=0;
+    function updatePattern(){
+        let s = patterns[pIdx%patterns.length];
+        document.getElementById('sentenceExample').innerText=s.cn;
+        document.getElementById('sentenceExampleEs').innerText=s.es;
+        pIdx++;
+    }
+
+    function renderZodiacIcons(){
+        const c = document.getElementById('zodiacImageLinks');
+        c.innerHTML='';
+        zodiacs.forEach(z=>{
+            let d = document.createElement('div');
+            d.className='icon-link';
+            d.innerHTML=`<div class="icon-emoji">${z.emoji}</div>${z.name}`;
+            d.onclick=()=>speakText(z.name);
+            c.appendChild(d);
+        });
+    }
+
+    function setupChat(){
+        const chat = document.getElementById('chatBox');
+        const input = document.getElementById('chatInput');
+        const send = document.getElementById('sendChatBtn');
+        send.onclick=()=>{
+            let txt = input.value.trim();
+            if(!txt)return;
+            chat.innerHTML+=`<div class="message user">${txt}</div>`;
+            input.value='';
+            setTimeout(()=>{
+                chat.innerHTML+=`<div class="message bot">🎉 ¡Muy bien!</div>`;
+                chat.scrollTop=chat.scrollHeight;
+            },300);
+        };
+    }
+
+    function getZodiacByYear(year){
+        let idx = ((year-1900)%12+12)%12;
+        return zodiacs[idx];
+    }
+
+    document.getElementById('checkZodiacBtn').onclick=()=>{
+        let year = +document.getElementById('yearInput').value;
+        let z = getZodiacByYear(year);
+        document.getElementById('zodiacResult').innerText=`${year}年：${z.emoji} ${z.name} (${z.meaning.split('/')[0]})`;
+        speakText(`${year}年是${z.name}年`);
+    };
+
+    const modal = document.getElementById('lessonModal');
+    document.getElementById('openFullLessonBtn').onclick=()=>modal.classList.add('show');
+    
+    // ✅ 关闭弹窗时自动停止音频
+    document.getElementById('closeLessonBtn').onclick=()=>{
+        modal.classList.remove('show');
+        stopAllAudio();
+    };
+
+    // 音频对应改为：课文一、课文二、课文三
+    let userInteracted = false;
+    let audioInstances = {};
+    let currentAudio = null;
+
+    function preloadAudios() {
+        const names = ["课文一", "课文二", "课文三"];
+        names.forEach((name, index) => {
+            const num = index + 1;
+            const audio = new Audio(`音频/${name}.mp3`);
+            audio.preload = 'auto';
+            audioInstances[num] = audio;
+        });
+    }
+
+    // 停止所有课文音频
+    function stopAllAudio() {
+        if (currentAudio) {
+            currentAudio.pause();
+            currentAudio.currentTime = 0;
+            currentAudio = null;
+        }
+    }
+
+    document.addEventListener('click', () => {
+        userInteracted = true;
+    }, { once: true });
+
+    function playLessonAudio(num) {
+        try {
+            stopAllAudio(); // 先停掉之前的
+            const audio = audioInstances[num];
+            if (!audio) return;
+            currentAudio = audio;
+
+            if (!userInteracted) {
+                alert("请先点击页面任意位置，再播放音频");
+                return;
+            }
+
+            audio.play().catch(err => {
+                alert("音频播放失败，请检查文件是否存在：音频/课文一、二、三.mp3");
+            });
+        } catch (e) {
+            alert("播放出错");
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded',()=>{
+        preloadAudios();
+        renderVocabulary();
+        renderZodiacIcons();
+        updatePattern();
+        setupChat();
+        document.getElementById('nextPatternBtn').onclick=updatePattern;
+        document.getElementById('speakPatternBtn').onclick=()=>speakText(document.getElementById('sentenceExample').innerText);
+    });
+</script>
+</body>
+</html>
