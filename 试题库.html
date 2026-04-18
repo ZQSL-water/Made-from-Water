@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>十二生肖 · 汉语学习系统</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config={theme:{extend:{colors:{bg:{p:'#0C0C0C',s:'#151515',c:'#1C1C1C',ch:'#262626'},ac:{d:'#D4A853',h:'#E4BC6A',dim:'rgba(212,168,83,0.08)'},cr:'#C94C4C',cg:'#5CB85C',cb:'#2A2A2A'},fontFamily:{sans:['Noto Sans SC','sans-serif']}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<style>
+*{scrollbar-width:thin;scrollbar-color:#333 transparent}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#333;border-radius:3px}
+body{font-family:'Noto Sans SC',sans-serif;overflow-x:hidden}
+.page{animation:fadeUp .35s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+@keyframes popIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
+@keyframes float{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-20px) rotate(3deg)}}
+@keyframes glow{0%,100%{box-shadow:0 0 8px rgba(212,168,83,0.15)}50%{box-shadow:0 0 20px rgba(212,168,83,0.3)}}
+@keyframes countUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes progressFill{from{width:0}to{width:var(--pw)}}
+.zf{position:fixed;font-size:1.8rem;color:rgba(212,168,83,0.025);pointer-events:none;z-index:0;font-weight:900}
+.nav-item{transition:all .2s}.nav-item:hover,.nav-item.active{color:#D4A853;background:rgba(212,168,83,0.08)}
+.card{background:#1C1C1C;border:1px solid #2A2A2A;border-radius:12px;transition:all .25s}
+.card:hover{border-color:#3A3A3A;transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,0.3)}
+.opt-btn{background:#1C1C1C;border:2px solid #2A2A2A;border-radius:10px;padding:12px 16px;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:12px}
+.opt-btn:hover{border-color:#444;background:#222}
+.opt-btn.selected{border-color:#D4A853;background:rgba(212,168,83,0.08)}
+.opt-btn.correct{border-color:#5CB85C!important;background:rgba(92,184,92,0.1)!important}
+.opt-btn.wrong{border-color:#C94C4C!important;background:rgba(201,76,76,0.1)!important;animation:shake .4s}
+.opt-btn.disabled{pointer-events:none;opacity:.7}
+.badge{display:inline-flex;align-items:center;padding:2px 10px;border-radius:6px;font-size:.75rem;font-weight:500}
+.modal-overlay{background:rgba(0,0,0,0.7);backdrop-filter:blur(4px);animation:fadeUp .2s ease}
+.modal-box{background:#1C1C1C;border:1px solid #2A2A2A;border-radius:16px;max-height:85vh;overflow-y:auto;animation:popIn .25s ease}
+.toast{padding:12px 20px;border-radius:10px;font-size:.875rem;animation:fadeUp .3s ease;pointer-events:auto;max-width:360px;border:1px solid #2A2A2A}
+.progress-bar{height:4px;background:#2A2A2A;border-radius:2px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,#D4A853,#E4BC6A);border-radius:2px;animation:progressFill .6s ease forwards}
+.answer-card{border-left:3px solid transparent;padding:10px 14px;border-radius:0 8px 8px 0;margin-bottom:6px;transition:all .2s}
+.answer-card.ac{border-left-color:#5CB85C;background:rgba(92,184,92,0.06)}
+.answer-card.aw{border-left-color:#C94C4C;background:rgba(201,76,76,0.06)}
+.answer-card.an{border-left-color:#666;background:rgba(100,100,100,0.06)}
+.sheet-cell{min-width:30px;height:30px;display:flex;align-items:center;justify-content:center;border-radius:6px;font-size:.75rem;font-weight:500;cursor:pointer;transition:all .15s}
+.sheet-cell.answered{background:rgba(212,168,83,0.2);color:#D4A853}
+.sheet-cell.current{background:#D4A853;color:#0C0C0C;font-weight:700}
+.sheet-cell.flagged{box-shadow:inset 0 -2px 0 #E4BC6A}
+.btn-gold{background:linear-gradient(135deg,#D4A853,#C49A45);color:#0C0C0C;font-weight:600;border-radius:10px;padding:10px 24px;transition:all .2s;border:none;cursor:pointer}
+.btn-gold:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(212,168,83,0.3)}
+.btn-gold:active{transform:scale(.97)}
+.btn-outline{border:1px solid #3A3A3A;background:transparent;color:#ccc;border-radius:10px;padding:10px 24px;transition:all .2s;cursor:pointer}
+.btn-outline:hover{border-color:#D4A853;color:#D4A853}
+input,select,textarea{background:#151515;border:1px solid #2A2A2A;border-radius:8px;padding:10px 14px;color:#ECECEC;font-size:.875rem;transition:border-color .2s;font-family:inherit}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#D4A853}
+select{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23888' d='M6 8L1 3h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px}
+.stat-num{font-size:2rem;font-weight:900;line-height:1;animation:countUp .5s ease}
+@media(max-width:767px){.stat-num{font-size:1.5rem}}
+</style>
+</head>
+<body class="bg-bg-p text-[#ECECEC] min-h-screen">
+
+<!-- 浮动生肖背景 -->
+<div id="zodiacBg" class="fixed inset-0 pointer-events-none z-0 overflow-hidden"></div>
+
+<!-- 侧边栏（桌面端） -->
+<aside id="sidebar" class="hidden md:flex fixed left-0 top-0 bottom-0 w-56 flex-col z-30 bg-bg-s border-r border-cb">
+  <div class="p-5 border-b border-cb">
+    <div class="text-ac-d font-black text-lg tracking-wide">十二生肖</div>
+    <div class="text-[#666] text-xs mt-1">汉语学习系统</div>
+  </div>
+  <nav class="flex-1 p-3 flex flex-col gap-1" id="sideNav"></nav>
+  <div class="p-4 border-t border-cb text-[#555] text-xs text-center">面向拉美学习者</div>
+</aside>
+
+<!-- 底部导航（移动端） -->
+<nav id="bottomNav" class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-bg-s border-t border-cb flex"></nav>
+
+<!-- 主内容 -->
+<main id="main" class="md:ml-56 pb-24 md:pb-0 min-h-screen relative z-10">
+  <div id="pageDashboard" class="page p-4 md:p-8"></div>
+  <div id="pagePractice" class="page hidden p-4 md:p-8"></div>
+  <div id="pageBank" class="page hidden p-4 md:p-8"></div>
+  <div id="pageWrong" class="page hidden p-4 md:p-8"></div>
+  <div id="pageSettings" class="page hidden p-4 md:p-8"></div>
+</main>
+
+<!-- 模态框 -->
+<div id="modalOverlay" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-overlay" onclick="if(event.target===this)hideModal()">
+  <div id="modalBox" class="modal-box w-full max-w-lg"></div>
+</div>
+
+<!-- 提示 -->
+<div id="toasts" class="fixed top-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+<script>
+// ============= 常量 =============
+const NAV_ITEMS = [
+  {id:'dashboard',icon:'fa-chart-pie',label:'仪表盘'},
+  {id:'practice',icon:'fa-play-circle',label:'刷题'},
+  {id:'bank',icon:'fa-database',label:'题库'},
+  {id:'wrong',icon:'fa-times-circle',label:'错题'},
+  {id:'settings',icon:'fa-cog',label:'更多'}
+];
+const CATEGORIES = ['生肖名称','生肖顺序','生肖文化','生肖对比','生肖汉字','生肖应用'];
+const DIFF_MAP = {easy:'简单',medium:'中等',hard:'困难'};
+const TYPE_MAP = {single:'单选',multiple:'多选',judge:'判断'};
+const ZODIAC_CHARS = '鼠牛虎兔龙蛇马羊猴鸡狗猪'.split('');
+const LETTERS = 'ABCDEFGH'.split('');
+
+// ============= 默认题库 =============
+const DEFAULT_Q = [
+{id:'q01',type:'single',category:'生肖名称',question:'"鼠"的正确拼音是哪个？',options:['shǔ','sǔ','shù','sù'],answer:'shǔ',explanation:'"鼠"读作 shǔ，第三声。声母是 sh 不是 s，韵母是 u。',difficulty:'easy'},
+{id:'q02',type:'single',category:'生肖名称',question:'"牛"的正确拼音是哪个？',options:['niú','liú','niù','liù'],answer:'niú',explanation:'"牛"读作 niú，第二声。注意声母 n 和 l 的区别，这是拉美学习者常见难点。',difficulty:'easy'},
+{id:'q03',type:'single',category:'生肖名称',question:'下面哪个是"虎"的正确写法？',options:['虑','虚','虎','虏'],answer:'虎',explanation:'"虎"字下半部分是"几"，不要与"虑""虚"等混淆。',difficulty:'easy'},
+{id:'q04',type:'single',category:'生肖名称',question:'"兔"字的部首是什么？',options:['女','刀','土','口'],answer:'刀',explanation:'"兔"字的部首是"刀"（⺈），位于左上方。',difficulty:'medium'},
+{id:'q05',type:'single',category:'生肖名称',question:'哪个动物的中文名是"龙"？',options:['Snake','Dragon','Horse','Tiger'],answer:'Dragon',explanation:'"龙"对应英文 Dragon，是中国文化中最特殊、最有代表性的生肖动物。',difficulty:'easy'},
+{id:'q06',type:'single',category:'生肖名称',question:'"蛇"的正确拼音是哪个？',options:['sé','shé','sè','shè'],answer:'shé',explanation:'"蛇"读作 shé，第二声。声母是 sh 不是 s。',difficulty:'easy'},
+{id:'q07',type:'single',category:'生肖名称',question:'"马"字一共有几画？',options:['2画','3画','4画','5画'],answer:'3画',explanation:'"马"字共3画：横折、竖折折钩、横。注意简体"马"比繁体"馬"笔画少很多。',difficulty:'medium'},
+{id:'q08',type:'single',category:'生肖名称',question:'"猪"字的偏旁部首是什么？',options:['犭','豕','月','犬'],answer:'犭',explanation:'"猪"的偏旁是"犭"（反犬旁），表示与动物有关。"豕"是古体写法。',difficulty:'medium'},
+{id:'q09',type:'single',category:'生肖名称',question:'"龙"字共几画？',options:['4画','5画','6画','7画'],answer:'5画',explanation:'简体"龙"共5画：横、撇、竖弯钩、撇、点。',difficulty:'medium'},
+{id:'q10',type:'judge',category:'生肖名称',question:'"猴"字的偏旁是"亻"（单人旁）。',answer:false,explanation:'"猴"字的偏旁是"犭"（反犬旁），不是"亻"。与"候"（单人旁）易混淆。',difficulty:'medium'},
+
+{id:'q11',type:'single',category:'生肖顺序',question:'十二生肖中，排在第一位的是哪个动物？',options:['牛','鼠','虎','龙'],answer:'鼠',explanation:'十二生肖顺序：鼠→牛→虎→兔→龙→蛇→马→羊→猴→鸡→狗→猪。鼠排第一。',difficulty:'easy'},
+{id:'q12',type:'single',category:'生肖顺序',question:'排在"牛"后面的生肖是什么？',options:['鼠','兔','虎','龙'],answer:'虎',explanation:'顺序为鼠→牛→虎，所以牛后面是虎。',difficulty:'easy'},
+{id:'q13',type:'single',category:'生肖顺序',question:'排在"猴"前面的生肖是什么？',options:['马','龙','蛇','羊'],answer:'羊',explanation:'...马→羊→猴→鸡...，猴前面是羊。',difficulty:'medium'},
+{id:'q14',type:'single',category:'生肖顺序',question:'十二生肖中排在最后一位的是？',options:['狗','猪','鼠','鸡'],answer:'猪',explanation:'十二生肖以猪结尾：...鸡→狗→猪。',difficulty:'easy'},
+{id:'q15',type:'single',category:'生肖顺序',question:'"子鼠丑牛"中，"丑"对应的生肖是？',options:['鼠','虎','牛','兔'],answer:'牛',explanation:'地支与生肖对应：子-鼠、丑-牛、寅-虎、卯-兔、辰-龙、巳-蛇、午-马、未-羊、申-猴、酉-鸡、戌-狗、亥-猪。',difficulty:'medium'},
+{id:'q16',type:'single',category:'生肖顺序',question:'"龙"在十二生肖中排第几位？',options:['第三位','第四位','第五位','第六位'],answer:'第五位',explanation:'鼠(1)→牛(2)→虎(3)→兔(4)→龙(5)，龙排第五位。',difficulty:'easy'},
+
+{id:'q17',type:'judge',category:'生肖文化',question:'"本命年"指的是一个人出生年份所属的生肖年份再次到来的时候。',answer:true,explanation:'本命年就是与出生年份生肖相同的年份，每12年轮到一次，如2000年出生属龙，2012年就是本命年。',difficulty:'easy'},
+{id:'q18',type:'multiple',category:'生肖文化',question:'在中国文化中，"龙"象征着哪些品质？（多选）',options:['权力','吉祥','邪恶','尊贵','软弱'],answer:['权力','吉祥','尊贵'],explanation:'龙在中国文化中是吉祥、权力和尊贵的象征，与西方龙代表邪恶完全不同。',difficulty:'easy'},
+{id:'q19',type:'single',category:'生肖文化',question:'十二生肖中，哪个动物最常被用来代表"勤劳"？',options:['马','牛','鸡','狗'],answer:'牛',explanation:'牛在中国文化中代表勤劳、踏实，如"老黄牛"精神，形容默默奉献的人。',difficulty:'easy'},
+{id:'q20',type:'judge',category:'生肖文化',question:'十二生肖文化起源于日本，后来传入中国。',answer:false,explanation:'十二生肖文化起源于中国，已有两千多年历史，后来传播到日本、韩国、越南等周边国家。',difficulty:'easy'},
+{id:'q21',type:'judge',category:'生肖文化',question:'在中国，人们传统上用生肖来推算一个人的年龄。',answer:true,explanation:'知道一个人的生肖和大概年龄范围，就可以推算出具体年龄，这在日常交流中很常见。',difficulty:'medium'},
+{id:'q22',type:'judge',category:'生肖文化',question:'在中国民间信仰中，属虎的人通常被认为性格勇敢。',answer:true,explanation:'虎是百兽之王，民间认为属虎的人有勇气、有魄力、性格刚强。',difficulty:'easy'},
+{id:'q23',type:'multiple',category:'生肖文化',question:'以下哪些说法与十二生肖有关？（多选）',options:['子鼠丑牛','十二地支','五行八卦','生肖配对'],answer:['子鼠丑牛','十二地支','生肖配对'],explanation:'"子鼠丑牛"是地支与生肖的对应，十二地支与十二生肖一一对应，生肖配对是民间婚恋习俗。五行八卦是独立系统。',difficulty:'hard'},
+{id:'q24',type:'single',category:'生肖文化',question:'中国人过本命年时常穿什么颜色的衣服来辟邪？',options:['白色','黑色','红色','蓝色'],answer:'红色',explanation:'本命年穿红色（红腰带、红袜子、红内衣等）是中国传统习俗，寓意辟邪吉祥。',difficulty:'medium'},
+
+{id:'q25',type:'judge',category:'生肖对比',question:'中国"龙"和西方"Dragon"在文化含义上是完全相同的。',answer:false,explanation:'中国龙象征吉祥、权力、尊贵，外形似蛇身鹿角；西方龙常被描绘为有翅膀的喷火恶兽，代表邪恶。两者截然不同。',difficulty:'easy'},
+{id:'q26',type:'judge',category:'生肖对比',question:'墨西哥阿兹特克历法中也有用动物来象征年份的传统。',answer:true,explanation:'阿兹特克历法确实有动物符号系统（如豹、鹰、蛇等），与中国生肖有相似之处，但具体动物和体系不同。',difficulty:'medium'},
+{id:'q27',type:'single',category:'生肖对比',question:'关于中国"鸡"和拉美文化中的对应动物，哪个说法正确？',options:['拉美文化中没有鸡的象征','鸡在拉美文化中象征懒惰','鸡在部分拉美文化中也与早晨、新生有关','鸡在拉美只作为食物'],answer:'鸡在部分拉美文化中也与早晨、新生有关',explanation:'在许多文化中，鸡都因打鸣与早晨、新开始联系在一起，中拉文化在这方面有共通之处。',difficulty:'medium'},
+{id:'q28',type:'judge',category:'生肖对比',question:'"牛"在中国文化和拉美文化中都象征着勤劳和踏实。',answer:true,explanation:'在农业社会中，牛都是重要的劳动动物，因此中拉文化中都有勤劳踏实的象征意义。',difficulty:'easy'},
+{id:'q29',type:'single',category:'生肖对比',question:'十二生肖与西方星座的最大区别是什么？',options:['生肖没有对应动物','生肖按年划分，星座按月划分','生肖只有中国有','星座更准确'],answer:'生肖按年划分，星座按月划分',explanation:'十二生肖以年为周期（12年一轮），西方星座以月为周期（12个月一轮），这是最根本的区别。',difficulty:'easy'},
+{id:'q30',type:'single',category:'生肖对比',question:'中西方文化对"蛇"的看法有什么不同？',options:['都认为吉祥','中国有正面含义（如"小龙"），西方多为负面','都认为邪恶','没有区别'],answer:'中国有正面含义（如"小龙"），西方多为负面',explanation:'在中国蛇有时被称为"小龙"，有灵性意味；在西方（如圣经故事）中蛇常代表欺骗和邪恶。',difficulty:'medium'},
+
+{id:'q31',type:'single',category:'生肖汉字',question:'"鸡"字是什么结构？',options:['左右结构','上下结构','半包围结构','独体字'],answer:'左右结构',explanation:'简体"鸡"左边是"又"，右边是"鸟"，是典型的左右结构。',difficulty:'medium'},
+{id:'q32',type:'single',category:'生肖汉字',question:'"狗"字的偏旁是什么？',options:['犭','犬','口','亻'],answer:'犭',explanation:'"狗"的偏旁是"犭"（反犬旁），"犬"本身也是一个字，但作为偏旁时写作"犭"。',difficulty:'easy'},
+{id:'q33',type:'judge',category:'生肖汉字',question:'"虎"字是半包围结构。',answer:true,explanation:'"虎"字的上半部分"虍"（虎字头）从上、左、下三面包围"儿"，属于半包围结构。',difficulty:'medium'},
+{id:'q34',type:'single',category:'生肖汉字',question:'"兔"字和"免"字在写法上有什么区别？',options:['没有区别','"兔"字比"免"字多一个小点','"兔"字比"免"字少一个小点','"兔"字多一个横'],answer:'"兔"字比"免"字多一个小点',explanation:'"兔"字中间有一小点（象征兔子短尾巴），"免"字没有这个点。这是非常常见的书写错误。',difficulty:'medium'},
+{id:'q35',type:'single',category:'生肖汉字',question:'下面哪个字不属于十二生肖？',options:['鼠','猫','龙','蛇'],answer:'猫',explanation:'十二生肖中没有"猫"。民间传说中猫被鼠骗了没赶上排名，所以不在十二生肖之列。',difficulty:'easy'},
+
+{id:'q36',type:'single',category:'生肖应用',question:'当中国人问"你属什么"时，是在问什么？',options:['你的名字','你的生肖','你的职业','你的家乡'],answer:'你的生肖',explanation:'"属什么"就是问对方的生肖属相，如"我属龙"意思是"我的生肖是龙"。',difficulty:'easy'},
+{id:'q37',type:'judge',category:'生肖应用',question:'2024年是中国农历的龙年。',answer:true,explanation:'2024年是甲辰年，辰对应龙，所以是龙年。',difficulty:'easy'},
+{id:'q38',type:'multiple',category:'生肖应用',question:'以下哪些是中国常见的与生肖相关的物品？（多选）',options:['生肖邮票','生肖红包','生肖星座卡','生肖吉祥物摆件'],answer:['生肖邮票','生肖红包','生肖吉祥物摆件'],explanation:'中国每年发行生肖邮票、印有生肖图案的红包和摆件等。"生肖星座卡"不是常见的中国物品。',difficulty:'medium'},
+{id:'q39',type:'judge',category:'生肖应用',question:'"属相"和"生肖"的意思完全相同。',answer:true,explanation:'"属相"和"生肖"是同义词，都指十二种动物纪年系统，可以互换使用。',difficulty:'easy'},
+{id:'q40',type:'judge',category:'生肖应用',question:'中国新年（春节）的庆祝活动通常不会以当年的生肖动物为主题。',answer:false,explanation:'恰恰相反，春节的装饰、表演、食品等几乎都会以当年生肖动物为主题，如龙年舞龙、兔年兔形花灯等。',difficulty:'easy'},
+{id:'q41',type:'single',category:'生肖应用',question:'在传统生肖配对中，以下哪组被认为是"六合"相配？',options:['鼠和马','牛和鼠','虎和猪','龙和狗'],answer:'虎和猪',explanation:'传统六合配对：鼠牛、虎猪、兔狗、龙鸡、蛇猴、马羊。"鼠和马"属于"六冲"，是不相配的组合。',difficulty:'hard'},
+];
+
+// ============= 存储工具 =============
+const Store = {
+  get(k, def=null){ try{ const v=localStorage.getItem('zx_'+k); return v?JSON.parse(v):def; }catch(e){ return def; } },
+  set(k, v){ try{ localStorage.setItem('zx_'+k, JSON.stringify(v)); }catch(e){ toast('存储空间不足','error'); } },
+  remove(k){ localStorage.removeItem('zx_'+k); }
+};
+
+// ============= 全局状态 =============
+let questions = Store.get('questions', []);
+let wrongMap = Store.get('wrong', {}); // { questionId: { wrongCount, lastYour, lastCorrect, lastTime, mastered } }
+let favorites = new Set(Store.get('favorites', []));
+let history = Store.get('history', []); // [{ mode, total, correct, time, date }]
+let currentPage = 'dashboard';
+let session = null; // 当前练习会话
+
+function saveAll(){
+  Store.set('questions', questions);
+  Store.set('wrong', wrongMap);
+  Store.set('favorites', [...favorites]);
+  Store.set('history', history);
+}
+
+// ============= Toast =============
+function toast(msg, type='info'){
+  const c = document.getElementById('toasts');
+  const colors = {info:'bg-bg-c border-ac-d/30 text-ac-d',success:'bg-bg-c border-cg/30 text-cg',error:'bg-bg-c border-cr/30 text-cr',warn:'bg-bg-c border-yellow-500/30 text-yellow-400'};
+  const icons = {info:'fa-info-circle',success:'fa-check-circle',error:'fa-exclamation-circle',warn:'fa-exclamation-triangle'};
+  const el = document.createElement('div');
+  el.className = `toast ${colors[type]||colors.info} flex items-center gap-2`;
+  el.innerHTML = `<i class="fas ${icons[type]||icons.info}"></i><span>${msg}</span>`;
+  c.appendChild(el);
+  setTimeout(()=>{ el.style.opacity='0'; el.style.transition='opacity .3s'; setTimeout(()=>el.remove(),300); },2800);
+}
+
+// ============= Modal =============
+function showModal(html, wide=false){
+  const o=document.getElementById('modalOverlay'), b=document.getElementById('modalBox');
+  b.className = `modal-box w-full ${wide?'max-w-2xl':'max-w-lg'} p-6`;
+  b.innerHTML = html;
+  o.classList.remove('hidden');
+}
+function hideModal(){ document.getElementById('modalOverlay').classList.add('hidden'); }
+
+// ============= 导航 =============
+function initNav(){
+  const side = document.getElementById('sideNav');
+  const bot = document.getElementById('bottomNav');
+  side.innerHTML = NAV_ITEMS.map(n=>`<div class="nav-item flex items-center gap-3 px-4 py-3 rounded-lg cursor-pointer text-sm text-[#888]" data-page="${n.id}"><i class="fas ${n.icon} w-5 text-center"></i><span>${n.label}</span></div>`).join('');
+  bot.innerHTML = NAV_ITEMS.map(n=>`<div class="nav-item flex-1 flex flex-col items-center gap-1 py-2 cursor-pointer text-[#888] text-xs" data-page="${n.id}"><i class="fas ${n.icon} text-base"></i><span>${n.label}</span></div>`).join('');
+  document.addEventListener('click',e=>{
+    const nav = e.target.closest('[data-page]');
+    if(nav && !session) navigate(nav.dataset.page);
+  });
+}
+function navigate(page){
+  currentPage = page;
+  document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));
+  document.getElementById('page'+page.charAt(0).toUpperCase()+page.slice(1)).classList.remove('hidden');
+  document.querySelectorAll('.nav-item').forEach(n=>{
+    n.classList.toggle('active', n.dataset.page===page);
+    n.classList.toggle('text-ac-d', n.dataset.page===page);
+  });
+  renderPage(page);
+}
+function renderPage(p){
+  const fns = {dashboard:renderDashboard, practice:renderPractice, bank:renderBank, wrong:renderWrong, settings:renderSettings};
+  if(fns[p]) fns[p]();
+}
+
+// ============= 浮动背景 =============
+function initBg(){
+  const bg = document.getElementById('zodiacBg');
+  let html = '';
+  ZODIAC_CHARS.forEach((ch,i)=>{
+    const x = Math.random()*90+5, y = Math.random()*90+5, dur = 15+Math.random()*15, delay = Math.random()*-20, size = 1.2+Math.random()*1.5;
+    html += `<div class="zf" style="left:${x}%;top:${y}%;font-size:${size}rem;animation:float ${dur}s ${delay}s infinite ease-in-out">${ch}</div>`;
+  });
+  bg.innerHTML = html;
+}
+
+// ============= 仪表盘 =============
+function renderDashboard(){
+  const total = questions.length;
+  const hLen = history.length;
+  const totalAnswered = history.reduce((s,h)=>s+h.total,0);
+  const totalCorrect = history.reduce((s,h)=>s+h.correct,0);
+  const accuracy = totalAnswered ? Math.round(totalCorrect/totalAnswered*100) : 0;
+  const wrongCount = Object.values(wrongMap).filter(w=>!w.mastered).length;
+  const favCount = favorites.size;
+
+  document.getElementById('pageDashboard').innerHTML = `
+    <div class="mb-8">
+      <h1 class="text-2xl md:text-3xl font-black tracking-tight">学习仪表盘</h1>
+      <p class="text-[#666] mt-1 text-sm">十二生肖 · 汉语学习进度总览</p>
+    </div>
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mb-8">
+      <div class="card p-4 md:p-5">
+        <div class="text-[#666] text-xs mb-2"><i class="fas fa-database mr-1"></i>题库总量</div>
+        <div class="stat-num text-ac-d">${total}</div>
+        <div class="text-[#555] text-xs mt-1">${CATEGORIES.length} 个分类</div>
+      </div>
+      <div class="card p-4 md:p-5">
+        <div class="text-[#666] text-xs mb-2"><i class="fas fa-pen mr-1"></i>已练习</div>
+        <div class="stat-num text-[#ECECEC]">${totalAnswered}</div>
+        <div class="text-[#555] text-xs mt-1">共 ${hLen} 次练习</div>
+      </div>
+      <div class="card p-4 md:p-5">
+        <div class="text-[#666] text-xs mb-2"><i class="fas fa-bullseye mr-1"></i>正确率</div>
+        <div class="stat-num ${accuracy>=60?'text-cg':accuracy>=30?'text-yellow-400':'text-cr'}">${accuracy}%</div>
+        <div class="text-[#555] text-xs mt-1">${totalCorrect}/${totalAnswered} 正确</div>
+      </div>
+      <div class="card p-4 md:p-5">
+        <div class="text-[#666] text-xs mb-2"><i class="fas fa-times-circle mr-1"></i>待攻克错题</div>
+        <div class="stat-num text-cr">${wrongCount}</div>
+        <div class="text-[#555] text-xs mt-1">收藏 ${favCount} 题</div>
+      </div>
+    </div>
+    <div class="grid md:grid-cols-3 gap-4 mb-8">
+      <div class="card p-5 md:col-span-2">
+        <div class="text-sm font-semibold mb-4">近 7 天练习趋势</div>
+        <canvas id="trendChart" height="180" class="w-full"></canvas>
+      </div>
+      <div class="card p-5">
+        <div class="text-sm font-semibold mb-4">分类分布</div>
+        <canvas id="catChart" height="180" class="w-full"></canvas>
+      </div>
+    </div>
+    <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+      <div class="card p-4 cursor-pointer group" onclick="navigate('practice')">
+        <div class="flex items-center gap-3 mb-2"><div class="w-10 h-10 rounded-lg bg-ac-dim flex items-center justify-center text-ac-d"><i class="fas fa-play"></i></div><span class="text-sm font-semibold">开始刷题</span></div>
+        <p class="text-xs text-[#666] group-hover:text-[#999]">5 种模式任选</p>
+      </div>
+      <div class="card p-4 cursor-pointer group" onclick="navigate('wrong')">
+        <div class="flex items-center gap-3 mb-2"><div class="w-10 h-10 rounded-lg bg-cr/10 flex items-center justify-center text-cr"><i class="fas fa-redo"></i></div><span class="text-sm font-semibold">错题重练</span></div>
+        <p class="text-xs text-[#666] group-hover:text-[#999]">${wrongCount} 题待攻克</p>
+      </div>
+      <div class="card p-4 cursor-pointer group" onclick="navigate('bank')">
+        <div class="flex items-center gap-3 mb-2"><div class="w-10 h-10 rounded-lg bg-cg/10 flex items-center justify-center text-cg"><i class="fas fa-plus"></i></div><span class="text-sm font-semibold">添加试题</span></div>
+        <p class="text-xs text-[#666] group-hover:text-[#999]">丰富你的题库</p>
+      </div>
+    </div>
+  `;
+  setTimeout(()=>{ drawTrendChart(); drawCatChart(); },50);
+}
+
+function drawTrendChart(){
+  const canvas = document.getElementById('trendChart');
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio||1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width*dpr; canvas.height = rect.height*dpr;
+  ctx.scale(dpr,dpr);
+  const W=rect.width, H=rect.height;
+  const days=[];
+  for(let i=6;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); days.push(d.toISOString().slice(0,10)); }
+  const counts = days.map(d=> history.filter(h=>h.date===d).reduce((s,h)=>s+h.total,0));
+  const corrects = days.map(d=> history.filter(h=>h.date===d).reduce((s,h)=>s+h.correct,0));
+  const maxV = Math.max(...counts, 1);
+  const padL=30, padR=10, padT=10, padB=28;
+  const chartW=W-padL-padR, chartH=H-padT-padB;
+
+  // 网格线
+  ctx.strokeStyle='#222'; ctx.lineWidth=1;
+  for(let i=0;i<=4;i++){
+    const y=padT+chartH*(1-i/4);
+    ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(W-padR,y); ctx.stroke();
+  }
+  // 柱状图
+  const barW = Math.min(chartW/7*0.5, 24);
+  const gap = chartW/7;
+  days.forEach((d,i)=>{
+    const x = padL+gap*i+gap/2;
+    // 总题数柱
+    const h1 = Math.max(counts[i]/maxV*chartH, 0);
+    const g1 = ctx.createLinearGradient(0,padT+chartH-h1,0,padT+chartH);
+    g1.addColorStop(0,'rgba(212,168,83,0.7)'); g1.addColorStop(1,'rgba(212,168,83,0.2)');
+    ctx.fillStyle=g1;
+    roundRect(ctx, x-barW-1, padT+chartH-h1, barW, h1, 4);
+    // 正确数柱
+    const h2 = Math.max(corrects[i]/maxV*chartH, 0);
+    const g2 = ctx.createLinearGradient(0,padT+chartH-h2,0,padT+chartH);
+    g2.addColorStop(0,'rgba(92,184,92,0.7)'); g2.addColorStop(1,'rgba(92,184,92,0.2)');
+    ctx.fillStyle=g2;
+    roundRect(ctx, x+1, padT+chartH-h2, barW, h2, 4);
+    // 日期标签
+    ctx.fillStyle='#555'; ctx.font='11px Noto Sans SC'; ctx.textAlign='center';
+    ctx.fillText(d.slice(5), x, H-6);
+  });
+  // 图例
+  ctx.fillStyle='rgba(212,168,83,0.7)'; ctx.fillRect(W-110,padT,10,10);
+  ctx.fillStyle='#888'; ctx.font='11px Noto Sans SC'; ctx.textAlign='left'; ctx.fillText('练习',W-96,padT+9);
+  ctx.fillStyle='rgba(92,184,92,0.7)'; ctx.fillRect(W-56,padT,10,10);
+  ctx.fillStyle='#888'; ctx.fillText('正确',W-42,padT+9);
+}
+function drawCatChart(){
+  const canvas = document.getElementById('catChart');
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio||1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width=rect.width*dpr; canvas.height=rect.height*dpr;
+  ctx.scale(dpr,dpr);
+  const W=rect.width, H=rect.height;
+  const data = CATEGORIES.map(c=>({name:c, count:questions.filter(q=>q.category===c).length}));
+  const maxV = Math.max(...data.map(d=>d.count),1);
+  const colors = ['#D4A853','#C94C4C','#5CB85C','#E4BC6A','#8B6F47','#6B9E8A'];
+  const barH = Math.min(18, (H-40)/data.length - 6);
+  const padL=70, padR=40;
+  data.forEach((d,i)=>{
+    const y = 10+i*(barH+6);
+    ctx.fillStyle='#777'; ctx.font='11px Noto Sans SC'; ctx.textAlign='right';
+    ctx.fillText(d.name, padL-8, y+barH/2+4);
+    const w = Math.max((d.count/maxV)*(W-padL-padR), 2);
+    ctx.fillStyle=colors[i%colors.length];
+    roundRect(ctx, padL, y, w, barH, 4);
+    ctx.fillStyle='#aaa'; ctx.font='11px Noto Sans SC'; ctx.textAlign='left';
+    ctx.fillText(d.count, padL+w+6, y+barH/2+4);
+  });
+}
+function roundRect(ctx,x,y,w,h,r){
+  if(w<0) return;
+  r=Math.min(r,w/2,h/2);
+  ctx.beginPath(); ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.arcTo(x+w,y,x+w,y+r,r);
+  ctx.lineTo(x+w,y+h-r); ctx.arcTo(x+w,y+h,x+w-r,y+h,r);
+  ctx.lineTo(x+r,y+h); ctx.arcTo(x,y+h,x,y+h-r,r);
+  ctx.lineTo(x,y+r); ctx.arcTo(x,y,x+r,y,r); ctx.fill();
+}
+
+// ============= 刷题页面 =============
+function renderPractice(){
+  if(session) return; // 练习中不重新渲染
+  const total=questions.length, wrongUnmastered=Object.values(wrongMap).filter(w=>!w.mastered).length, favCount=favorites.size;
+  document.getElementById('pagePractice').innerHTML = `
+    <div class="mb-6">
+      <h1 class="text-2xl font-black">选择练习模式</h1>
+      <p class="text-[#666] text-sm mt-1">根据你的学习目标选择合适的模式</p>
+    </div>
+    <div class="grid md:grid-cols-2 gap-4">
+      <div class="card p-5 cursor-pointer group" onclick="startPractice('sequential')">
+        <div class="flex items-start gap-4">
+          <div class="w-12 h-12 rounded-xl bg-ac-dim flex items-center justify-center text-ac-d text-lg shrink-0 group-hover:scale-110 transition-transform"><i class="fas fa-list-ol"></i></div>
+          <div class="flex-1">
+            <div class="font-bold text-base mb-1">顺序练习</div>
+            <p class="text-xs text-[#666] leading-relaxed">按题库顺序逐题作答，每题提交后立即判分并显示解析</p>
+            <div class="mt-2 text-xs text-ac-d">${total} 题可用</div>
+          </div>
+        </div>
+      </div>
+      <div class="card p-5 cursor-pointer group" onclick="showRandomConfig()">
+        <div class="flex items-start gap-4">
+          <div class="w-12 h-12 rounded-xl bg-yellow-500/10 flex items-center justify-center text-yellow-400 text-lg shrink-0 group-hover:scale-110 transition-transform"><i class="fas fa-random"></i></div>
+          <div class="flex-1">
+            <div class="font-bold text-base mb-1">随机抽题</div>
+            <p class="text-xs text-[#666] leading-relaxed">从题库中随机抽取指定数量的题目，打乱顺序练习</p>
+            <div class="mt-2 text-xs text-yellow-400">${total} 题可选</div>
+          </div>
+        </div>
+      </div>
+      <div class="card p-5 cursor-pointer group" onclick="showExamConfig()">
+        <div class="flex items-start gap-4">
+          <div class="w-12 h-12 rounded-xl bg-cr/10 flex items-center justify-center text-cr text-lg shrink-0 group-hover:scale-110 transition-transform"><i class="fas fa-clock"></i></div>
+          <div class="flex-1">
+            <div class="font-bold text-base mb-1">限时模拟考试</div>
+            <p class="text-xs text-[#666] leading-relaxed">模拟真实考试环境，限定时间作答，交卷后统一出成绩和详细报告</p>
+            <div class="mt-2 text-xs text-cr">${total} 题可选</div>
+          </div>
+        </div>
+      </div>
+      <div class="card p-5 cursor-pointer group" onclick="startPractice('wrong')">
+        <div class="flex items-start gap-4">
+          <div class="w-12 h-12 rounded-xl bg-orange-500/10 flex items-center justify-center text-orange-400 text-lg shrink-0 group-hover:scale-110 transition-transform"><i class="fas fa-redo-alt"></i></div>
+          <div class="flex-1">
+            <div class="font-bold text-base mb-1">错题重练</div>
+            <p class="text-xs text-[#666] leading-relaxed">只练习未掌握的错题，答对后可标记为已掌握</p>
+            <div class="mt-2 text-xs text-orange-400">${wrongUnmastered} 题待练</div>
+          </div>
+        </div>
+      </div>
+      <div class="card p-5 cursor-pointer group md:col-span-2" onclick="startPractice('favorite')">
+        <div class="flex items-start gap-4">
+          <div class="w-12 h-12 rounded-xl bg-pink-500/10 flex items-center justify-center text-pink-400 text-lg shrink-0 group-hover:scale-110 transition-transform"><i class="fas fa-star"></i></div>
+          <div class="flex-1">
+            <div class="font-bold text-base mb-1">收藏练习</div>
+            <p class="text-xs text-[#666] leading-relaxed">只练习你收藏的重点题目，适合考前集中复习</p>
+            <div class="mt-2 text-xs text-pink-400">${favCount} 题已收藏</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+function showRandomConfig(){
+  showModal(`
+    <h3 class="text-lg font-bold mb-4">随机抽题设置</h3>
+    <label class="text-sm text-[#999] block mb-2">抽取数量</label>
+    <input type="number" id="randCount" value="10" min="1" max="${questions.length}" class="w-full mb-4">
+    <div class="flex gap-3 justify-end">
+      <button class="btn-outline text-sm" onclick="hideModal()">取消</button>
+      <button class="btn-gold text-sm" onclick="startPractice('random')">开始练习</button>
+    </div>
+  `);
+}
+function showExamConfig(){
+  showModal(`
+    <h3 class="text-lg font-bold mb-4">模拟考试设置</h3>
+    <label class="text-sm text-[#999] block mb-2">题目数量</label>
+    <input type="number" id="examCount" value="20" min="5" max="${questions.length}" class="w-full mb-4">
+    <label class="text-sm text-[#999] block mb-2">时间限制（分钟）</label>
+    <input type="number" id="examTime" value="30" min="5" max="120" class="w-full mb-4">
+    <div class="flex gap-3 justify-end">
+      <button class="btn-outline text-sm" onclick="hideModal()">取消</button>
+      <button class="btn-gold text-sm" onclick="startPractice('exam')">开始考试</button>
+    </div>
+  `);
+}
+
+// ============= 练习核心逻辑 =============
+function startPractice(mode){
+  hideModal();
+  let qs = [];
+  const qMap = {};
+  questions.forEach(q=>qMap[q.id]=q);
+
+  if(mode==='sequential') qs=[...questions];
+  else if(mode==='random'){
+    const n = Math.min(parseInt(document.getElementById('randCount')?.value)||10, questions.length);
+    qs = shuffle([...questions]).slice(0,n);
+  } else if(mode==='exam'){
+    const n = Math.min(parseInt(document.getElementById('examCount')?.value)||20, questions.length);
+    const t = (parseInt(document.getElementById('examTime')?.value)||30)*60;
+    qs = shuffle([...questions]).slice(0,n);
+    session = { mode, questions:qs, idx:0, answers:{}, flags:new Set(), startTime:Date.now(), examTimeLimit:t, examTimeRemaining:t, timerInterval:null, scored:false };
+    renderExamQuestion();
+    startExamTimer();
+    return;
+  } else if(mode==='wrong'){
+    qs = Object.entries(wrongMap).filter(([id,w])=>!w.mastered).map(([id])=>qMap[id]).filter(Boolean);
+    if(!qs.length){ toast('没有待攻克的错题','warn'); return; }
+  } else if(mode==='favorite'){
+    qs = questions.filter(q=>favorites.has(q.id));
+    if(!qs.length){ toast('没有收藏的题目','warn'); return; }
+  }
+
+  if(!qs.length){ toast('没有可用的题目','warn'); return; }
+
+  session = { mode, questions:qs, idx:0, answers:{}, startTime:Date.now(), examTimeLimit:null, timerInterval:null, scored:false };
+  renderPracticeQuestion();
+}
+
+function shuffle(arr){ for(let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; } return arr; }
+
+function renderPracticeQuestion(){
+  const s=session, q=s.questions[s.idx], total=s.questions.length;
+  const answered = s.answers[q.id] !== undefined;
+  const isExam = s.mode==='exam';
+
+  document.getElementById('pagePractice').innerHTML = `
+    <div class="max-w-2xl mx-auto">
+      <div class="flex items-center justify-between mb-4">
+        <button class="btn-outline text-xs px-3 py-2" onclick="exitPractice()"><i class="fas fa-arrow-left mr-1"></i>退出</button>
+        <div class="text-sm text-[#999]">第 <span class="text-ac-d font-bold">${s.idx+1}</span> / ${total} 题</div>
+        <div class="text-sm text-[#666]">${formatTime(Date.now()-s.startTime)}</div>
+      </div>
+      <div class="progress-bar mb-6"><div class="progress-fill" style="--pw:${(s.idx+1)/total*100}%"></div></div>
+      <div class="flex gap-2 mb-4 flex-wrap">
+        <span class="badge bg-ac-dim text-ac-d">${TYPE_MAP[q.type]}</span>
+        <span class="badge bg-bg-ch text-[#aaa]">${q.category}</span>
+        <span class="badge ${q.difficulty==='easy'?'bg-cg/10 text-cg':q.difficulty==='medium'?'bg-yellow-500/10 text-yellow-400':'bg-cr/10 text-cr'}">${DIFF_MAP[q.difficulty]}</span>
+        <button class="badge bg-transparent text-[#666] hover:text-pink-400 cursor-pointer ml-auto" onclick="toggleFav('${q.id}')"><i class="fas fa-${favorites.has(q.id)?'star':'star'}" style="color:${favorites.has(q.id)?'#f472b6':'#555'}"></i></button>
+      </div>
+      <div class="text-lg font-semibold mb-6 leading-relaxed">${q.question}</div>
+      <div id="optionsArea">${renderOptions(q, answered, s.answers[q.id])}</div>
+      ${!answered ? `<button class="btn-gold w-full mt-6" id="submitBtn" onclick="submitAnswer()">确认答案</button>` : ''}
+      ${answered ? renderExplanation(q, s.answers[q.id]) : ''}
+      ${answered && !isExam ? `<button class="btn-gold w-full mt-4" onclick="nextQuestion()">${s.idx<total-1?'下一题 <i class=\"fas fa-arrow-right ml-1\"></i>':'查看总结 <i class=\"fas fa-chart-bar ml-1\"></i>'}</button>` : ''}
+    </div>
+  `;
+  // 绑定选项点击
+  if(!answered) bindOptionClicks(q);
+}
+
+function renderExamQuestion(){
+  const s=session, q=s.questions[s.idx], total=s.questions.length;
+  const answered = s.answers[q.id] !== undefined;
+  document.getElementById('pagePractice').innerHTML = `
+    <div class="max-w-3xl mx-auto">
+      <div class="flex items-center justify-between mb-4">
+        <button class="btn-outline text-xs px-3 py-2" onclick="confirmExitExam()"><i class="fas fa-arrow-left mr-1"></i>退出</button>
+        <div class="flex items-center gap-4">
+          <div class="text-sm ${s.examTimeRemaining<60?'text-cr font-bold':'text-[#999]'}"><i class="fas fa-clock mr-1"></i>${formatTimeFull(s.examTimeRemaining)}</div>
+          <button class="btn-gold text-xs px-4 py-2" onclick="submitExam()"><i class="fas fa-paper-plane mr-1"></i>交卷</button>
+        </div>
+      </div>
+      <!-- 答题卡 -->
+      <div class="card p-3 mb-4">
+        <div class="flex flex-wrap gap-1.5">
+          ${s.questions.map((sq,i)=>`<div class="sheet-cell ${s.answers[sq.id]!==undefined?'answered':''} ${i===s.idx?'current':''} ${s.flags.has(i)?'flagged':''}" onclick="jumpToQ(${i})">${i+1}</div>`).join('')}
+        </div>
+      </div>
+      <div class="progress-bar mb-6"><div class="progress-fill" style="--pw:${(s.idx+1)/total*100}%"></div></div>
+      <div class="flex gap-2 mb-4 flex-wrap">
+        <span class="badge bg-ac-dim text-ac-d">${TYPE_MAP[q.type]}</span>
+        <span class="badge bg-bg-ch text-[#aaa]">${q.category}</span>
+        <span class="badge ${q.difficulty==='easy'?'bg-cg/10 text-cg':q.difficulty==='medium'?'bg-yellow-500/10 text-yellow-400':'bg-cr/10 text-cr'}">${DIFF_MAP[q.difficulty]}</span>
+        <button class="badge bg-transparent cursor-pointer ${s.flags.has(s.idx)?'text-yellow-400':'text-[#555] hover:text-yellow-400'}" onclick="toggleFlag(${s.idx})"><i class="fas fa-flag"></i> ${s.flags.has(s.idx)?'取消标记':'标记'}</button>
+      </div>
+      <div class="text-lg font-semibold mb-6 leading-relaxed">${q.question}</div>
+      <div id="optionsArea">${renderOptions(q, false, s.answers[q.id])}</div>
+      <div class="flex justify-between mt-6">
+        <button class="btn-outline text-sm ${s.idx===0?'opacity-30 pointer-events-none':''}" onclick="examPrev()"><i class="fas fa-arrow-left mr-1"></i>上一题</button>
+        <button class="btn-gold text-sm ${s.idx===total-1?'opacity-30 pointer-events-none':''}" onclick="examNext()">下一题<i class="fas fa-arrow-right ml-1"></i></button>
+      </div>
+    </div>
+  `;
+  bindOptionClicks(q);
+}
+
+function renderOptions(q, answered, userAnswer){
+  if(q.type==='judge'){
+    const uv = userAnswer;
+    return `<div class="grid grid-cols-2 gap-3">
+      <div class="opt-btn justify-center text-base ${answered?(uv===true?'correct':''):(q.answer===true&&answered?'correct':'')}" data-val="true">
+        <i class="fas fa-check-circle text-cg"></i> 正确
+      </div>
+      <div class="opt-btn justify-center text-base ${answered?(uv===false?'correct':''):(q.answer===false&&answered?'correct':'')}" data-val="false">
+        <i class="fas fa-times-circle text-cr"></i> 错误
+      </div>
+    </div>`;
+  }
+  return q.options.map((opt,i)=>{
+    let cls = 'opt-btn';
+    if(answered){
+      cls += ' disabled';
+      if(q.type==='single'){
+        if(opt===q.answer) cls += ' correct';
+        else if(opt===userAnswer) cls += ' wrong';
+      } else {
+        const isCorrect = q.answer.includes(opt);
+        const isSelected = Array.isArray(userAnswer) && userAnswer.includes(opt);
+        if(isCorrect) cls += ' correct';
+        else if(isSelected) cls += ' wrong';
+      }
+    }
+    const icon = q.type==='multiple' ? `<span class="w-5 h-5 rounded border-2 flex items-center justify-center text-xs shrink-0 ${answered&&q.answer.includes(opt)?'border-cg bg-cg/20 text-cg':'border-[#444]'}">${answered&&q.answer.includes(opt)?'<i class="fas fa-check"></i>':''}</span>` : `<span class="w-6 h-6 rounded-full border-2 flex items-center justify-center text-xs font-bold shrink-0 ${answered&&opt===q.answer?'border-cg bg-cg/20 text-cg':'border-[#444]'}">${LETTERS[i]}</span>`;
+    return `<div class="${cls}" data-val="${escAttr(opt)}">${icon}<span class="flex-1 text-sm">${opt}</span></div>`;
+  }).join('');
+}
+
+function bindOptionClicks(q){
+  const area = document.getElementById('optionsArea');
+  if(!area) return;
+  area.querySelectorAll('.opt-btn').forEach(btn=>{
+    btn.onclick = ()=>{
+      if(session.scored) return;
+      const val = btn.dataset.val;
+      if(q.type==='judge'){
+        session.answers[q.id] = val==='true';
+        area.querySelectorAll('.opt-btn').forEach(b=>b.classList.remove('selected'));
+        btn.classList.add('selected');
+      } else if(q.type==='single'){
+        session.answers[q.id] = val;
+        area.querySelectorAll('.opt-btn').forEach(b=>b.classList.remove('selected'));
+        btn.classList.add('selected');
+      } else {
+        if(!Array.isArray(session.answers[q.id])) session.answers[q.id] = [];
+        const arr = session.answers[q.id];
+        const idx = arr.indexOf(val);
+        if(idx>-1) arr.splice(idx,1); else arr.push(val);
+        btn.classList.toggle('selected');
+      }
+    };
+  });
+}
+
+function submitAnswer(){
+  const s=session, q=s.questions[s.idx];
+  if(s.answers[q.id]===undefined){ toast('请先选择答案','warn'); return; }
+  const userAns = s.answers[q.id];
+  const correct = checkAnswer(q, userAns);
+  if(!correct) recordWrong(q, userAns);
+  else if(s.mode==='wrong' && wrongMap[q.id]){
+    // 错题重练答对，提示标记已掌握
+    wrongMap[q.id]._justCorrect = true;
+  }
+  renderPracticeQuestion();
+}
+
+function checkAnswer(q, userAns){
+  if(q.type==='judge') return userAns === q.answer;
+  if(q.type==='single') return userAns === q.answer;
+  if(q.type==='multiple'){
+    if(!Array.isArray(userAns)) return false;
+    const a = [...q.answer].sort().join(',');
+    const u = [...userAns].sort().join(',');
+    return a===u;
+  }
+  return false;
+}
+
+function recordWrong(q, userAns){
+  if(!wrongMap[q.id]) wrongMap[q.id] = {wrongCount:0, lastYour:null, lastCorrect:null, lastTime:0, mastered:false};
+  wrongMap[q.id].wrongCount++;
+  wrongMap[q.id].lastYour = formatAnswer(q, userAns);
+  wrongMap[q.id].lastCorrect = formatAnswer(q, q.answer);
+  wrongMap[q.id].lastTime = Date.now();
+  wrongMap[q.id].mastered = false;
+}
+
+function formatAnswer(q, ans){
+  if(q.type==='judge') return ans?'正确':'错误';
+  if(q.type==='single') return ans;
+  return Array.isArray(ans)?ans.join('、'):String(ans);
+}
+
+function renderExplanation(q, userAns){
+  const correct = checkAnswer(q, userAns);
+  let html = `<div class="mt-4 p-4 rounded-xl ${correct?'bg-cg/5 border border-cg/20':'bg-cr/5 border border-cr/20'} animation:fadeUp .3s">`;
+  html += `<div class="flex items-center gap-2 mb-2 font-semibold ${correct?'text-cg':'text-cr'}"><i class="fas fa-${correct?'check-circle':'times-circle'}"></i>${correct?'回答正确':'回答错误'}</div>`;
+  if(!correct) html += `<div class="text-sm text-[#999] mb-2">你的答案：${esc(formatAnswer(q,userAns))} | 正确答案：${esc(formatAnswer(q,q.answer))}</div>`;
+  html += `<div class="text-sm text-[#aaa] leading-relaxed">${q.explanation||'暂无解析'}</div>`;
+  if(session.mode==='wrong' && correct && wrongMap[q.id] && !wrongMap[q.id].mastered){
+    html += `<button class="btn-outline text-xs mt-3 border-cg text-cg hover:bg-cg/10" onclick="markMastered('${q.id}')"><i class="fas fa-check mr-1"></i>标记为已掌握</button>`;
+  }
+  html += '</div>';
+  return html;
+}
+
+function markMastered(id){
+  if(wrongMap[id]) wrongMap[id].mastered=true;
+  saveAll();
+  toast('已标记为掌握','success');
+  nextQuestion();
+}
+
+function nextQuestion(){
+  const s=session;
+  if(s.idx < s.questions.length-1){
+    s.idx++;
+    renderPracticeQuestion();
+  } else {
+    showPracticeResult();
+  }
+}
+function exitPractice(){
+  if(session && session.timerInterval) clearInterval(session.timerInterval);
+  session=null;
+  renderPractice();
+}
+
+// ============= 考试模式 =============
+function startExamTimer(){
+  if(session.timerInterval) clearInterval(session.timerInterval);
+  session.timerInterval = setInterval(()=>{
+    session.examTimeRemaining--;
+    const el = document.querySelector('[data-timer]');
+    if(el) el.textContent = formatTimeFull(session.examTimeRemaining);
+    if(session.examTimeRemaining<=0){
+      clearInterval(session.timerInterval);
+      toast('时间到，自动交卷','warn');
+      submitExam();
+    }
+  },1000);
+}
+function jumpToQ(i){ session.idx=i; renderExamQuestion(); }
+function examPrev(){ if(session.idx>0){ session.idx--; renderExamQuestion(); } }
+function examNext(){ if(session.idx<session.questions.length-1){ session.idx++; renderExamQuestion(); } }
+function toggleFlag(i){ if(session.flags.has(i)) session.flags.delete(i); else session.flags.add(i); renderExamQuestion(); }
+function confirmExitExam(){
+  showModal(`<h3 class="text-lg font-bold mb-3">确认退出考试？</h3><p class="text-sm text-[#999] mb-4">退出后本次考试结果将不会保存</p><div class="flex gap-3 justify-end"><button class="btn-outline text-sm" onclick="hideModal()">继续考试</button><button class="btn-gold text-sm" onclick="hideModal();exitPractice()">确认退出</button></div>`);
+}
+
+function submitExam(){
+  const s=session;
+  if(s.scored) return;
+  // 检查未答题
+  const unanswered = s.questions.filter(q=>s.answers[q.id]===undefined).length;
+  if(unanswered>0){
+    showModal(`<h3 class="text-lg font-bold mb-3">还有 ${unanswered} 题未作答</h3><p class="text-sm text-[#999] mb-4">确定要交卷吗？</p><div class="flex gap-3 justify-end"><button class="btn-outline text-sm" onclick="hideModal()">继续作答</button><button class="btn-gold text-sm" onclick="hideModal();doSubmitExam()">确认交卷</button></div>`);
+    return;
+  }
+  doSubmitExam();
+}
+function doSubmitExam(){
+  const s=session;
+  clearInterval(s.timerInterval);
+  s.scored=true;
+  let correct=0;
+  s.questions.forEach(q=>{
+    if(s.answers[q.id]!==undefined && checkAnswer(q, s.answers[q.id])) correct++;
+    else if(s.answers[q.id]!==undefined) recordWrong(q, s.answers[q.id]);
+  });
+  s.score = correct;
+  s.endTime = Date.now();
+  // 记录历史
+  history.push({ mode:'exam', total:s.questions.length, correct, time:Math.round((s.endTime-s.startTime)/1000), date:new Date().toISOString().slice(0,10) });
+  saveAll();
+  showExamResult();
+}
+
+function showExamResult(){
+  const s=session, total=s.questions.length, correct=s.score, pct=Math.round(correct/total*100);
+  const grade = pct>=90?'优秀':pct>=70?'良好':pct>=60?'及格':'不及格';
+  const gradeColor = pct>=90?'text-cg':pct>=70?'text-ac-d':pct>=60?'text-yellow-400':'text-cr';
+  document.getElementById('pagePractice').innerHTML = `
+    <div class="max-w-2xl mx-auto text-center">
+      <div class="card p-8 mb-6">
+        <div class="text-6xl font-black ${gradeColor} mb-2" style="animation:popIn .5s ease">${pct}</div>
+        <div class="text-lg font-bold ${gradeColor} mb-4">${grade}</div>
+        <div class="grid grid-cols-3 gap-4 text-center">
+          <div><div class="text-xl font-bold">${correct}</div><div class="text-xs text-[#666]">正确</div></div>
+          <div><div class="text-xl font-bold text-cr">${total-correct}</div><div class="text-xs text-[#666]">错误</div></div>
+          <div><div class="text-xl font-bold">${formatTime(s.endTime-s.startTime)}</div><div class="text-xs text-[#666]">用时</div></div>
+        </div>
+      </div>
+      <div class="flex gap-3 justify-center mb-6">
+        <button class="btn-outline text-sm" onclick="showExamDetail()">查看详情</button>
+        <button class="btn-gold text-sm" onclick="exitPractice()">返回</button>
+      </div>
+    </div>
+  `;
+}
+function showExamDetail(){
+  const s=session;
+  let html = `<h3 class="text-lg font-bold mb-4">考试详情</h3><div class="space-y-2 max-h-[60vh] overflow-y-auto pr-2">`;
+  s.questions.forEach((q,i)=>{
+    const ua=s.answers[q.id], correct=checkAnswer(q,ua);
+    html += `<div class="answer-card ${correct?'ac':'aw'} bg-bg-s">
+      <div class="flex items-center gap-2 text-sm"><i class="fas fa-${correct?'check text-cg':'times text-cr'}"></i><span class="font-semibold">第${i+1}题</span><span class="badge bg-bg-ch text-[#888]">${TYPE_MAP[q.type]}</span></div>
+      <div class="text-xs text-[#999] mt-1">${esc(q.question)}</div>
+      ${!correct?`<div class="text-xs mt-1"><span class="text-cr">你的答案：${esc(formatAnswer(q,ua))}</span> | <span class="text-cg">正确答案：${esc(formatAnswer(q,q.answer))}</span></div>`:''}
+    </div>`;
+  });
+  html += '</div><div class="flex gap-3 justify-end mt-4"><button class="btn-outline text-sm" onclick="hideModal()">关闭</button></div>';
+  showModal(html, true);
+}
+
+// ============= 练习结果 =============
+function showPracticeResult(){
+  const s=session;
+  let correct=0;
+  s.questions.forEach(q=>{
+    if(s.answers[q.id]!==undefined && checkAnswer(q, s.answers[q.id])) correct++;
+  });
+  const total=s.questions.length, pct=Math.round(correct/total*100);
+  const elapsed = Math.round((Date.now()-s.startTime)/1000);
+  // 记录历史
+  history.push({ mode:s.mode, total, correct, time:elapsed, date:new Date().toISOString().slice(0,10) });
+  saveAll();
+
+  document.getElementById('pagePractice').innerHTML = `
+    <div class="max-w-2xl mx-auto text-center">
+      <div class="card p-8 mb-6">
+        <div class="text-5xl font-black ${pct>=60?'text-cg':'text-cr'} mb-2">${pct}%</div>
+        <div class="text-sm text-[#666] mb-4">${correct} / ${total} 正确 · 用时 ${formatTime(elapsed*1000)}</div>
+        <div class="flex gap-2 justify-center flex-wrap">
+          <button class="btn-outline text-sm" onclick="showPracticeDetail()"><i class="fas fa-list mr-1"></i>查看详情</button>
+          <button class="btn-gold text-sm" onclick="exitPractice()"><i class="fas fa-home mr-1"></i>返回</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+function showPracticeDetail(){
+  const s=session;
+  let html = `<h3 class="text-lg font-bold mb-4">练习详情</h3><div class="space-y-2 max-h-[60vh] overflow-y-auto pr-2">`;
+  s.questions.forEach((q,i)=>{
+    const ua=s.answers[q.id], answered=ua!==undefined;
+    const correct=answered&&checkAnswer(q,ua);
+    const cls=answered?(correct?'ac':'aw'):'an';
+    html += `<div class="answer-card ${cls} bg-bg-s">
+      <div class="flex items-center gap-2 text-sm"><i class="fas fa-${!answered?'minus text-[#666]':correct?'check text-cg':'times text-cr'}"></i><span class="font-semibold">第${i+1}题</span></div>
+      <div class="text-xs text-[#999] mt-1">${esc(q.question)}</div>
+      ${answered&&!correct?`<div class="text-xs mt-1"><span class="text-cr">你：${esc(formatAnswer(q,ua))}</span> | <span class="text-cg">对：${esc(formatAnswer(q,q.answer))}</span></div>`:''}
+      ${!answered?'<div class="text-xs text-[#555] mt-1">未作答</div>':''}
+    </div>`;
+  });
+  html += '</div><div class="flex gap-3 justify-end mt-4"><button class="btn-outline text-sm" onclick="hideModal()">关闭</button></div>';
+  showModal(html, true);
+}
+
+// ============= 题库管理 =============
+let bankFilter = {type:'all',category:'all',difficulty:'all',keyword:''};
+function renderBank(){
+  const filtered = getFilteredQuestions();
+  document.getElementById('pageBank').innerHTML = `
+    <div class="flex items-center justify-between mb-6 flex-wrap gap-3">
+      <div><h1 class="text-2xl font-black">题库管理</h1><p class="text-[#666] text-sm mt-1">共 ${questions.length} 题，当前筛选 ${filtered.length} 题</p></div>
+      <button class="btn-gold text-sm" onclick="showQuestionForm()"><i class="fas fa-plus mr-1"></i>添加试题</button>
+    </div>
+    <div class="card p-4 mb-4">
+      <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+        <input type="text" placeholder="搜索关键词..." value="${esc(bankFilter.keyword)}" oninput="bankFilter.keyword=this.value;renderBank()" class="col-span-2 md:col-span-1">
+        <select onchange="bankFilter.type=this.value;renderBank()" class="col-span-1">
+          <option value="all" ${bankFilter.type==='all'?'selected':''}>全部题型</option>
+          <option value="single" ${bankFilter.type==='single'?'selected':''}>单选</option>
+          <option value="multiple" ${bankFilter.type==='multiple'?'selected':''}>多选</option>
+          <option value="judge" ${bankFilter.type==='judge'?'selected':''}>判断</option>
+        </select>
+        <select onchange="bankFilter.category=this.value;renderBank()" class="col-span-1">
+          <option value="all" ${bankFilter.category==='all'?'selected':''}>全部分类</option>
+          ${CATEGORIES.map(c=>`<option value="${c}" ${bankFilter.category===c?'selected':''}>${c}</option>`).join('')}
+        </select>
+        <select onchange="bankFilter.difficulty=this.value;renderBank()" class="col-span-1">
+          <option value="all" ${bankFilter.difficulty==='all'?'selected':''}>全部难度</option>
+          <option value="easy" ${bankFilter.difficulty==='easy'?'selected':''}>简单</option>
+          <option value="medium" ${bankFilter.difficulty==='medium'?'selected':''}>中等</option>
+          <option value="hard" ${bankFilter.difficulty==='hard'?'selected':''}>困难</option>
+        </select>
+      </div>
+    </div>
+    <div class="space-y-2" id="bankList">
+      ${filtered.length ? filtered.map(q=>`
+        <div class="card p-4">
+          <div class="flex items-start gap-3">
+            <div class="flex-1 min-w-0">
+              <div class="flex gap-2 mb-2 flex-wrap">
+                <span class="badge bg-ac-dim text-ac-d">${TYPE_MAP[q.type]}</span>
+                <span class="badge bg-bg-ch text-[#888]">${q.category}</span>
+                <span class="badge ${q.difficulty==='easy'?'bg-cg/10 text-cg':q.difficulty==='medium'?'bg-yellow-500/10 text-yellow-400':'bg-cr/10 text-cr'}">${DIFF_MAP[q.difficulty]}</span>
+              </div>
+              <div class="text-sm mb-1">${esc(q.question)}</div>
+              ${q.type!=='judge'?`<div class="text-xs text-[#666] truncate">${q.options.join(' | ')}</div>`:''}
+              <div class="text-xs text-cg mt-1">答案：${esc(formatAnswer(q,q.answer))}</div>
+            </div>
+            <div class="flex flex-col gap-1 shrink-0">
+              <button class="text-xs text-[#666] hover:text-pink-400 p-1" onclick="toggleFav('${q.id}')"><i class="fas fa-star" style="color:${favorites.has(q.id)?'#f472b6':'#444'}"></i></button>
+              <button class="text-xs text-[#666] hover:text-ac-d p-1" onclick="showQuestionForm('${q.id}')"><i class="fas fa-edit"></i></button>
+              <button class="text-xs text-[#666] hover:text-cr p-1" onclick="deleteQuestion('${q.id}')"><i class="fas fa-trash"></i></button>
+            </div>
+          </div>
+        </div>
+      `).join('') : '<div class="text-center text-[#555] py-12">没有匹配的题目</div>'}
+    </div>
+  `;
+}
+function getFilteredQuestions(){
+  return questions.filter(q=>{
+    if(bankFilter.type!=='all' && q.type!==bankFilter.type) return false;
+    if(bankFilter.category!=='all' && q.category!==bankFilter.category) return false;
+    if(bankFilter.difficulty!=='all' && q.difficulty!==bankFilter.difficulty) return false;
+    if(bankFilter.keyword && !q.question.includes(bankFilter.keyword) && !(q.options||[]).some(o=>o.includes(bankFilter.keyword)) && !formatAnswer(q,q.answer).includes(bankFilter.keyword)) return false;
+    return true;
+  });
+}
+function toggleFav(id){
+  if(favorites.has(id)) favorites.delete(id); else favorites.add(id);
+  saveAll();
+  if(currentPage==='bank') renderBank();
+  else if(currentPage==='dashboard') renderDashboard();
+}
+
+function showQuestionForm(editId){
+  const q = editId ? questions.find(x=>x.id===editId) : null;
+  const isEdit = !!q;
+  const type = q?q.type:'single';
+  showModal(`
+    <h3 class="text-lg font-bold mb-4">${isEdit?'编辑试题':'添加试题'}</h3>
+    <div class="space-y-3">
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs text-[#888] block mb-1">题型</label>
+          <select id="qfType" onchange="onQfTypeChange()" class="w-full">
+            <option value="single" ${type==='single'?'selected':''}>单选题</option>
+            <option value="multiple" ${type==='multiple'?'selected':''}>多选题</option>
+            <option value="judge" ${type==='judge'?'selected':''}>判断题</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs text-[#888] block mb-1">分类</label>
+          <select id="qfCat" class="w-full">
+            ${CATEGORIES.map(c=>`<option value="${c}" ${q&&q.category===c?'selected':''}>${c}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="text-xs text-[#888] block mb-1">难度</label>
+        <select id="qfDiff" class="w-full">
+          <option value="easy" ${q&&q.difficulty==='easy'?'selected':''}>简单</option>
+          <option value="medium" ${(!q||q.difficulty==='medium')?'selected':''}>中等</option>
+          <option value="hard" ${q&&q.difficulty==='hard'?'selected':''}>困难</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-xs text-[#888] block mb-1">题目</label>
+        <textarea id="qfQuestion" rows="3" class="w-full resize-none" placeholder="输入题目内容...">${q?q.question:''}</textarea>
+      </div>
+      <div id="qfOptionsArea">
+        ${type!=='judge' ? renderQfOptions(q) : ''}
+      </div>
+      <div id="qfJudgeArea" class="${type==='judge'?'':'hidden'}">
+        <label class="text-xs text-[#888] block mb-1">正确答案</label>
+        <div class="flex gap-3">
+          <label class="opt-btn flex-1 justify-center cursor-pointer"><input type="radio" name="qfJudgeAns" value="true" class="hidden" ${q&&q.answer===true?'checked':''}><span>正确</span></label>
+          <label class="opt-btn flex-1 justify-center cursor-pointer"><input type="radio" name="qfJudgeAns" value="false" class="hidden" ${q&&q.answer===false?'checked':(!q?'':'')}><span>错误</span></label>
+        </div>
+      </div>
+      <div>
+        <label class="text-xs text-[#888] block mb-1">解析（可选）</label>
+        <textarea id="qfExplanation" rows="2" class="w-full resize-none" placeholder="输入答案解析...">${q?q.explanation||'':''}</textarea>
+      </div>
+    </div>
+    <div class="flex gap-3 justify-end mt-5">
+      <button class="btn-outline text-sm" onclick="hideModal()">取消</button>
+      <button class="btn-gold text-sm" onclick="saveQuestion('${editId||''}')">${isEdit?'保存修改':'添加试题'}</button>
+    </div>
+  `, true);
+  onQfTypeChange();
+  // 绑定judge radio样式
+  setTimeout(()=>{
+    document.querySelectorAll('input[name="qfJudgeAns"]').forEach(r=>{
+      r.addEventListener('change',()=>{
+        document.querySelectorAll('input[name="qfJudgeAns"]').forEach(x=>x.closest('.opt-btn').classList.remove('selected'));
+        r.closest('.opt-btn').classList.add('selected');
+      });
+      if(r.checked) r.closest('.opt-btn').classList.add('selected');
+    });
+  },50);
+}
+
+function renderQfOptions(q){
+  const opts = q?q.options:['','','',''];
+  let html = `<label class="text-xs text-[#888] block mb-1">选项</label><div class="space-y-2" id="qfOpts">`;
+  opts.forEach((o,i)=>{
+    html += `<div class="flex gap-2 items-center"><span class="text-xs text-[#666] w-5">${LETTERS[i]}</span><input type="text" class="qf-opt flex-1" value="${esc(o)}" placeholder="选项${LETTERS[i]}">${opts.length>2?`<button class="text-cr text-xs hover:text-red-400" onclick="removeQfOpt(${i})"><i class="fas fa-minus-circle"></i></button>`:''}</div>`;
+  });
+  html += '</div>';
+  html += `<button class="text-xs text-ac-d mt-2 hover:underline" onclick="addQfOpt()"><i class="fas fa-plus mr-1"></i>添加选项</button>`;
+  const t = document.getElementById('qfType')?.value || 'single';
+  if(t==='multiple'){
+    html += `<label class="text-xs text-[#888] block mb-1 mt-3">正确答案（选择正确选项）</label>`;
+    html += `<div class="flex flex-wrap gap-2" id="qfMultiAns">${opts.map((o,i)=>`<label class="badge bg-bg-ch text-[#888] cursor-pointer hover:border-ac-d transition-colors"><input type="checkbox" class="hidden qf-multi-cb" value="${escAttr(o)}" ${q&&q.answer.includes(o)?'checked':''}><span>${LETTERS[i]}. ${esc(o)||'空'}</span></label>`).join('')}</div>`;
+  } else {
+    html += `<label class="text-xs text-[#888] block mb-1 mt-3">正确答案</label>`;
+    html += `<div class="flex flex-wrap gap-2" id="qfSingleAns">${opts.map((o,i)=>`<label class="badge bg-bg-ch text-[#888] cursor-pointer hover:border-ac-d transition-colors"><input type="radio" name="qfSingleAns" class="hidden" value="${escAttr(o)}" ${q&&q.answer===o?'checked':''}><span>${LETTERS[i]}. ${esc(o)||'空'}</span></label>`).join('')}</div>`;
+  }
+  return html;
+}
+
+function onQfTypeChange(){
+  const t = document.getElementById('qfType')?.value;
+  const oa = document.getElementById('qfOptionsArea');
+  const ja = document.getElementById('qfJudgeArea');
+  if(!oa||!ja) return;
+  if(t==='judge'){
+    oa.innerHTML=''; ja.classList.remove('hidden');
+  } else {
+    ja.classList.add('hidden');
+    oa.innerHTML = renderQfOptions(null);
+    bindAnswerSelection();
+  }
+  bindAnswerSelection();
+}
+function bindAnswerSelection(){
+  setTimeout(()=>{
+    document.querySelectorAll('.qf-multi-cb').forEach(cb=>{
+      cb.addEventListener('change',()=>{
+        cb.closest('.badge').classList.toggle('border-ac-d',cb.checked);
+        cb.closest('.badge').classList.toggle('text-ac-d',cb.checked);
+      });
+      if(cb.checked){ cb.closest('.badge').classList.add('border-ac-d','text-ac-d'); }
+    });
+    document.querySelectorAll('input[name="qfSingleAns"]').forEach(r=>{
+      r.addEventListener('change',()=>{
+        document.querySelectorAll('input[name="qfSingleAns"]').forEach(x=>{ x.closest('.badge').classList.remove('border-ac-d','text-ac-d'); });
+        r.closest('.badge').classList.add('border-ac-d','text-ac-d');
+      });
+      if(r.checked){ r.closest('.badge').classList.add('border-ac-d','text-ac-d'); }
+    });
+  },50);
+}
+function addQfOpt(){
+  const opts = document.querySelectorAll('.qf-opt');
+  if(opts.length>=8) { toast('最多8个选项','warn'); return; }
+  const area = document.getElementById('qfOpts');
+  const i = opts.length;
+  const div = document.createElement('div');
+  div.className='flex gap-2 items-center';
+  div.innerHTML=`<span class="text-xs text-[#666] w-5">${LETTERS[i]}</span><input type="text" class="qf-opt flex-1" value="" placeholder="选项${LETTERS[i]}"><button class="text-cr text-xs hover:text-red-400" onclick="removeQfOpt(${i})"><i class="fas fa-minus-circle"></i></button>`;
+  area.appendChild(div);
+  // 刷新答案选择区
+  refreshAnswerArea();
+}
+function removeQfOpt(i){
+  const opts = [...document.querySelectorAll('.qf-opt')];
+  if(opts.length<=2) return;
+  opts[i].remove();
+  // 重新编号
+  document.querySelectorAll('#qfOpts .flex').forEach((row,idx)=>{
+    row.querySelector('span').textContent = LETTERS[idx];
+    row.querySelector('button').setAttribute('onclick',`removeQfOpt(${idx})`);
+  });
+  refreshAnswerArea();
+}
+function refreshAnswerArea(){
+  const t = document.getElementById('qfType')?.value;
+  const opts = [...document.querySelectorAll('.qf-opt')].map(inp=>inp.value);
+  const ansArea = document.getElementById(t==='multiple'?'qfMultiAns':'qfSingleAns');
+  if(!ansArea) return;
+  if(t==='multiple'){
+    ansArea.innerHTML = opts.map((o,i)=>`<label class="badge bg-bg-ch text-[#888] cursor-pointer"><input type="checkbox" class="hidden qf-multi-cb" value="${escAttr(o)}"><span>${LETTERS[i]}. ${esc(o)||'空'}</span></label>`).join('');
+  } else {
+    ansArea.innerHTML = opts.map((o,i)=>`<label class="badge bg-bg-ch text-[#888] cursor-pointer"><input type="radio" name="qfSingleAns" class="hidden" value="${escAttr(o)}"><span>${LETTERS[i]}. ${esc(o)||'空'}</span></label>`).join('');
+  }
+  bindAnswerSelection();
+}
+
+function saveQuestion(editId){
+  const type = document.getElementById('qfType').value;
+  const category = document.getElementById('qfCat').value;
+  const difficulty = document.getElementById('qfDiff').value;
+  const question = document.getElementById('qfQuestion').value.trim();
+  const explanation = document.getElementById('qfExplanation').value.trim();
+
+  if(!question){ toast('请输入题目','warn'); return; }
+
+  let answer, options=null;
+  if(type==='judge'){
+    const checked = document.querySelector('input[name="qfJudgeAns"]:checked');
+    if(!checked){ toast('请选择正确答案','warn'); return; }
+    answer = checked.value==='true';
+  } else {
+    options = [...document.querySelectorAll('.qf-opt')].map(inp=>inp.value.trim()).filter(Boolean);
+    if(options.length<2){ toast('至少需要2个选项','warn'); return; }
+    if(type==='single'){
+      const checked = document.querySelector('input[name="qfSingleAns"]:checked');
+      if(!checked){ toast('请选择正确答案','warn'); return; }
+      answer = checked.value;
+    } else {
+      const checked = [...document.querySelectorAll('.qf-multi-cb:checked')].map(cb=>cb.value);
+      if(!checked.length){ toast('请至少选择一个正确答案','warn'); return; }
+      answer = checked;
+    }
+  }
+
+  if(editId){
+    const idx = questions.findIndex(q=>q.id===editId);
+    if(idx>-1){
+      questions[idx] = {...questions[idx], type, category, difficulty, question, options, answer, explanation};
+    }
+    toast('试题已更新','success');
+  } else {
+    questions.push({ id:'q'+Date.now()+Math.random().toString(36).slice(2,6), type, category, difficulty, question, options, answer, explanation });
+    toast('试题已添加','success');
+  }
+  saveAll();
+  hideModal();
+  renderBank();
+}
+
+function deleteQuestion(id){
+  showModal(`<h3 class="text-lg font-bold mb-3">确认删除？</h3><p class="text-sm text-[#999] mb-4">删除后无法恢复</p><div class="flex gap-3 justify-end"><button class="btn-outline text-sm" onclick="hideModal()">取消</button><button class="btn-gold text-sm bg-cr hover:bg-red-500" onclick="doDelete('${id}')">确认删除</button></div>`);
+}
+function doDelete(id){
+  questions = questions.filter(q=>q.id!==id);
+  favorites.delete(id);
+  delete wrongMap[id];
+  saveAll();
+  hideModal();
+  renderBank();
+  toast('已删除','success');
+}
+
+// ============= 错题集 =============
+let wrongTab = 'all'; // all | unmastered | mastered
+function renderWrong(){
+  const entries = Object.entries(wrongMap);
+  const unmastered = entries.filter(([id,w])=>!w.mastered);
+  const mastered = entries.filter(([id,w])=>w.mastered);
+  const list = wrongTab==='all'?entries:wrongTab==='unmastered'?unmastered:mastered;
+  const qMap = {};
+  questions.forEach(q=>qMap[q.id]=q);
+
+  document.getElementById('pageWrong').innerHTML = `
+    <div class="flex items-center justify-between mb-6 flex-wrap gap-3">
+      <div><h1 class="text-2xl font-black">错题集</h1><p class="text-[#666] text-sm mt-1">${unmastered.length} 题待攻克 · ${mastered.length} 题已掌握</p></div>
+      ${unmastered.length?`<button class="btn-gold text-sm" onclick="startPractice('wrong')"><i class="fas fa-redo mr-1"></i>一键重练</button>`:''}
+    </div>
+    <div class="flex gap-2 mb-4">
+      <button class="badge cursor-pointer text-sm px-4 py-1.5 ${wrongTab==='all'?'bg-ac-dim text-ac-d':'bg-bg-c text-[#888] hover:text-[#ccc]'}" onclick="wrongTab='all';renderWrong()">全部 (${entries.length})</button>
+      <button class="badge cursor-pointer text-sm px-4 py-1.5 ${wrongTab==='unmastered'?'bg-cr/10 text-cr':'bg-bg-c text-[#888] hover:text-[#ccc]'}" onclick="wrongTab='unmastered';renderWrong()">未掌握 (${unmastered.length})</button>
+      <button class="badge cursor-pointer text-sm px-4 py-1.5 ${wrongTab==='mastered'?'bg-cg/10 text-cg':'bg-bg-c text-[#888] hover:text-[#ccc]'}" onclick="wrongTab='mastered';renderWrong()">已掌握 (${mastered.length})</button>
+      ${mastered.length?`<button class="badge cursor-pointer text-sm px-4 py-1.5 bg-bg-c text-[#888] hover:text-[#ccc] ml-auto" onclick="resetAllMastered()"><i class="fas fa-undo mr-1"></i>重置已掌握</button>`:''}
+    </div>
+    <div class="space-y-2">
+      ${list.length ? list.map(([id,w])=>{
+        const q = qMap[id];
+        if(!q) return '';
+        return `<div class="card p-4">
+          <div class="flex items-start gap-3">
+            <div class="flex-1 min-w-0">
+              <div class="flex gap-2 mb-2 flex-wrap items-center">
+                <span class="badge bg-ac-dim text-ac-d">${TYPE_MAP[q.type]}</span>
+                <span class="badge bg-bg-ch text-[#888]">${q.category}</span>
+                <span class="badge bg-cr/10 text-cr">错 ${w.wrongCount} 次</span>
+                ${w.mastered?'<span class="badge bg-cg/10 text-cg"><i class="fas fa-check mr-1"></i>已掌握</span>':''}
+              </div>
+              <div class="text-sm mb-2">${esc(q.question)}</div>
+              <div class="text-xs space-y-0.5">
+                <div><span class="text-cr">你的答案：</span><span class="text-[#aaa]">${esc(w.lastYour||'-')}</span></div>
+                <div><span class="text-cg">正确答案：</span><span class="text-[#aaa]">${esc(w.lastCorrect||'-')}</span></div>
+                <div class="text-[#555]">最后错误：${w.lastTime?new Date(w.lastTime).toLocaleString():'-'}</div>
+              </div>
+            </div>
+            <div class="flex flex-col gap-1 shrink-0">
+              ${!w.mastered?`<button class="text-xs text-[#666] hover:text-cg p-1" title="标记已掌握" onclick="doMarkMastered('${id}')"><i class="fas fa-check-circle"></i></button>`:`<button class="text-xs text-[#666] hover:text-yellow-400 p-1" title="取消掌握" onclick="doUnmarkMastered('${id}')"><i class="fas fa-undo"></i></button>`}
+              <button class="text-xs text-[#666] hover:text-cr p-1" title="删除记录" onclick="doDeleteWrong('${id}')"><i class="fas fa-trash"></i></button>
+            </div>
+          </div>
+        </div>`;
+      }).join('') : '<div class="text-center text-[#555] py-12">'+(wrongTab==='mastered'?'还没有掌握的错题':wrongTab==='unmastered'?'太棒了，没有未掌握的错题':'错题集为空')+'</div>'}
+    </div>
+  `;
+}
+function doMarkMastered(id){ if(wrongMap[id]) wrongMap[id].mastered=true; saveAll(); renderWrong(); toast('已标记为掌握','success'); }
+function doUnmarkMastered(id){ if(wrongMap[id]) wrongMap[id].mastered=false; saveAll(); renderWrong(); }
+function doDeleteWrong(id){ delete wrongMap[id]; saveAll(); renderWrong(); toast('已删除','success'); }
+function resetAllMastered(){ Object.values(wrongMap).forEach(w=>w.mastered=false); saveAll(); renderWrong(); toast('已重置','success'); }
+
+// ============= 更多 / 设置 =============
+function renderSettings(){
+  document.getElementById('pageSettings').innerHTML = `
+    <div class="mb-6"><h1 class="text-2xl font-black">更多功能</h1><p class="text-[#666] text-sm mt-1">数据管理、导入导出</p></div>
+    <div class="space-y-4 max-w-xl">
+      <!-- 导出 -->
+      <div class="card p-5">
+        <div class="font-semibold mb-3"><i class="fas fa-download mr-2 text-ac-d"></i>数据导出</div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <button class="btn-outline text-sm" onclick="exportQuestions()"><i class="fas fa-file-excel mr-1 text-cg"></i>导出题库</button>
+          <button class="btn-outline text-sm" onclick="exportWrong()"><i class="fas fa-file-excel mr-1 text-cr"></i>导出错题</button>
+          <button class="btn-outline text-sm" onclick="exportBackup()"><i class="fas fa-file-code mr-1 text-ac-d"></i>完整备份</button>
+        </div>
+      </div>
+      <!-- 导入 -->
+      <div class="card p-5">
+        <div class="font-semibold mb-3"><i class="fas fa-upload mr-2 text-ac-d"></i>数据导入</div>
+        <div class="space-y-3">
+          <div>
+            <label class="text-xs text-[#888] block mb-1">上传 Excel 文件（.xlsx）</label>
+            <input type="file" accept=".xlsx,.xls" onchange="importExcel(this.files[0])" class="w-full text-sm">
+          </div>
+          <div>
+            <label class="text-xs text-[#888] block mb-1">从 Excel 粘贴数据（Tab 分隔）</label>
+            <textarea id="pasteArea" rows="4" class="w-full text-sm resize-none font-mono" placeholder="从 Excel 复制后直接粘贴，首行为表头..."></textarea>
+            <button class="btn-outline text-xs mt-2" onclick="importPaste()">导入粘贴数据</button>
+          </div>
+          <div>
+            <label class="text-xs text-[#888] block mb-1">恢复备份（JSON）</label>
+            <input type="file" accept=".json" onchange="importBackup(this.files[0])" class="w-full text-sm">
+          </div>
+        </div>
+      </div>
+      <!-- 模板 -->
+      <div class="card p-5">
+        <div class="font-semibold mb-3"><i class="fas fa-file-alt mr-2 text-ac-d"></i>导入模板</div>
+        <p class="text-xs text-[#888] mb-3">Excel 表头格式：类型 | 分类 | 题目 | 选项A | 选项B | 选项C | 选项D | 答案 | 解析 | 难度</p>
+        <div class="overflow-x-auto">
+          <table class="text-xs w-full border border-cb">
+            <tr class="bg-bg-ch text-[#999]"><th class="border border-cb p-2">类型</th><th class="border border-cb p-2">分类</th><th class="border border-cb p-2">题目</th><th class="border border-cb p-2">选项A</th><th class="border border-cb p-2">选项B</th><th class="border border-cb p-2">选项C</th><th class="border border-cb p-2">选项D</th><th class="border border-cb p-2">答案</th><th class="border border-cb p-2">解析</th><th class="border border-cb p-2">难度</th></tr>
+            <tr class="text-[#777]"><td class="border border-cb p-2">单选</td><td class="border border-cb p-2">生肖名称</td><td class="border border-cb p-2">"鼠"的拼音？</td><td class="border border-cb p-2">shǔ</td><td class="border border-cb p-2">sǔ</td><td class="border border-cb p-2">shù</td><td class="border border-cb p-2">sù</td><td class="border border-cb p-2">shǔ</td><td class="border border-cb p-2">第三声</td><td class="border border-cb p-2">简单</td></tr>
+            <tr class="text-[#777]"><td class="border border-cb p-2">多选</td><td class="border border-cb p-2">生肖文化</td><td class="border border-cb p-2">龙象征？</td><td class="border border-cb p-2">权力</td><td class="border border-cb p-2">吉祥</td><td class="border border-cb p-2">邪恶</td><td class="border border-cb p-2">尊贵</td><td class="border border-cb p-2">权力,吉祥,尊贵</td><td class="border border-cb p-2">...</td><td class="border border-cb p-2">中等</td></tr>
+            <tr class="text-[#777]"><td class="border border-cb p-2">判断</td><td class="border border-cb p-2">生肖文化</td><td class="border border-cb p-2">龙是吉祥的</td><td class="border border-cb p-2">正确</td><td class="border border-cb p-2">错误</td><td class="border border-cb p-2"></td><td class="border border-cb p-2"></td><td class="border border-cb p-2">正确</td><td class="border border-cb p-2">...</td><td class="border border-cb p-2">简单</td></tr>
+          </table>
+        </div>
+        <button class="btn-outline text-xs mt-3" onclick="downloadTemplate()"><i class="fas fa-download mr-1"></i>下载 Excel 模板</button>
+      </div>
+      <!-- 危险操作 -->
+      <div class="card p-5 border-cr/20">
+        <div class="font-semibold mb-3 text-cr"><i class="fas fa-exclamation-triangle mr-2"></i>危险操作</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button class="btn-outline text-xs border-cr/30 text-cr hover:bg-cr/10" onclick="clearWrong()"><i class="fas fa-eraser mr-1"></i>清空错题集</button>
+          <button class="btn-outline text-xs border-cr/30 text-cr hover:bg-cr/10" onclick="clearHistory()"><i class="fas fa-eraser mr-1"></i>清空练习记录</button>
+          <button class="btn-outline text-xs border-cr/30 text-cr hover:bg-cr/10 col-span-2" onclick="resetAll()"><i class="fas fa-bomb mr-1"></i>重置所有数据</button>
+        </div>
+      </div>
+      <!-- 关于 -->
+      <div class="card p-5">
+        <div class="font-semibold mb-2"><i class="fas fa-info-circle mr-2 text-ac-d"></i>关于</div>
+        <div class="text-xs text-[#666] leading-relaxed space-y-1">
+          <p>十二生肖汉语学习系统 v1.0</p>
+          <p>面向拉丁美洲学习者的中文生肖主题练习工具</p>
+          <p>数据存储于浏览器本地，断网可用</p>
+          <p class="text-[#555] mt-2">鼠 · 牛 · 虎 · 兔 · 龙 · 蛇 · 马 · 羊 · 猴 · 鸡 · 狗 · 猪</p>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ============= 导入导出 =============
+function parseImportRows(rows){
+  const typeMap = {'单选':'single','多选':'multiple','判断':'judge'};
+  const diffMap = {'简单':'easy','中等':'medium','困难':'hard'};
+  const added=[], skipped=[], failed=[];
+  const existingTexts = new Set(questions.map(q=>q.question));
+
+  rows.forEach((row,i)=>{
+    try{
+      if(row.length<3) return;
+      let [typeStr, cat, question, optA, optB, optC, optD, answerStr, explanation, diffStr] = row;
+      typeStr = (typeStr||'').trim();
+      cat = (cat||'').trim();
+      question = (question||'').trim();
+      answerStr = (answerStr||'').trim();
+      explanation = (explanation||'').trim();
+      diffStr = (diffStr||'').trim();
+
+      const type = typeMap[typeStr];
+      if(!type || !question){ failed.push(i+1); return; }
+      if(existingTexts.has(question)){ skipped.push(i+1); return; }
+
+      let options=null, answer;
+      if(type==='judge'){
+        answer = answerStr==='正确'||answerStr==='对'||answerStr==='true';
+      } else {
+        options = [optA,optB,optC,optD].map(o=>(o||'').trim()).filter(Boolean);
+        if(options.length<2){ failed.push(i+1); return; }
+        if(type==='single'){
+          answer = answerStr;
+        } else {
+          answer = answerStr.split(/[,，、]/).map(s=>s.trim()).filter(Boolean);
+        }
+      }
+      if(answer===undefined||answer===null||(Array.isArray(answer)&&!answer.length)){ failed.push(i+1); return; }
+
+      questions.push({
+        id:'q'+Date.now()+Math.random().toString(36).slice(2,6),
+        type, category: CATEGORIES.includes(cat)?cat:'生肖文化',
+        question, options, answer, explanation,
+        difficulty: diffMap[diffStr]||'medium'
+      });
+      existingTexts.add(question);
+      added.push(i+1);
+    }catch(e){ failed.push(i+1); }
+  });
+  return {added, skipped, failed};
+}
+
+function importExcel(file){
+  if(!file) return;
+  if(typeof XLSX==='undefined'){ toast('SheetJS 未加载，请联网后重试','error'); return; }
+  const reader = new FileReader();
+  reader.onload = e=>{
+    try{
+      const wb = XLSX.read(e.target.result, {type:'array'});
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, {header:1});
+      if(rows.length<2){ toast('文件为空','warn'); return; }
+      rows.shift(); // 去掉表头
+      const result = parseImportRows(rows);
+      saveAll();
+      toast(`导入完成：新增 ${result.added.length}，跳过 ${result.skipped.length}，失败 ${result.failed.length}`,'success');
+    }catch(err){ toast('解析失败：'+err.message,'error'); }
+  };
+  reader.readAsArrayBuffer(file);
+}
+function importPaste(){
+  const text = document.getElementById('pasteArea')?.value;
+  if(!text.trim()){ toast('请先粘贴数据','warn'); return; }
+  const rows = text.trim().split('\n').map(line=>line.split('\t'));
+  if(rows.length<2){ toast('数据不足','warn'); return; }
+  rows.shift();
+  const result = parseImportRows(rows);
+  saveAll();
+  toast(`导入完成：新增 ${result.added.length}，跳过 ${result.skipped.length}，失败 ${result.failed.length}`,'success');
+  document.getElementById('pasteArea').value='';
+}
+function importBackup(file){
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e=>{
+    try{
+      const data = JSON.parse(e.target.result);
+      if(data.questions) questions = data.questions;
+      if(data.wrong) wrongMap = data.wrong;
+      if(data.favorites) favorites = new Set(data.favorites);
+      if(data.history) history = data.history;
+      saveAll();
+      toast('备份已恢复','success');
+      renderSettings();
+    }catch(err){ toast('解析失败','error'); }
+  };
+  reader.readAsText(file);
+}
+
+function exportQuestions(){
+  if(typeof XLSX==='undefined'){ toast('SheetJS 未加载','error'); return; }
+  const rows = questions.map(q=>[
+    TYPE_MAP[q.type], q.category, q.question,
+    ...(q.options||[]).slice(0,4), ...Array(4-(q.options||[]).slice(0,4).length).fill(''),
+    q.type==='multiple'? (q.answer||[]).join(',') : q.type==='judge'?(q.answer?'正确':'错误'):q.answer,
+    q.explanation||'', DIFF_MAP[q.difficulty]
+  ]);
+  rows.unshift(['类型','分类','题目','选项A','选项B','选项C','选项D','答案','解析','难度']);
+  downloadXlsx(rows, '题库导出');
+}
+function exportWrong(){
+  if(typeof XLSX==='undefined'){ toast('SheetJS 未加载','error'); return; }
+  const qMap = {}; questions.forEach(q=>qMap[q.id]=q);
+  const rows = Object.entries(wrongMap).map(([id,w])=>{
+    const q = qMap[id]; if(!q) return null;
+    return [TYPE_MAP[q.type], q.category, q.question, w.wrongCount, w.lastYour||'', w.lastCorrect||'', w.mastered?'已掌握':'未掌握', w.lastTime?new Date(w.lastTime).toLocaleString():''];
+  }).filter(Boolean);
+  rows.unshift(['题型','分类','题目','错误次数','你的答案','正确答案','状态','最后错误时间']);
+  downloadXlsx(rows, '错题导出');
+}
+function downloadXlsx(rows, name){
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = rows[0].map(()=>({wch:20}));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+  XLSX.writeFile(wb, `${name}_${new Date().toISOString().slice(0,10)}.xlsx`);
+  toast('导出成功','success');
+}
+function downloadTemplate(){
+  if(typeof XLSX==='undefined'){ toast('SheetJS 未加载','error'); return; }
+  const rows = [
+    ['类型','分类','题目','选项A','选项B','选项C','选项D','答案','解析','难度'],
+    ['单选','生肖名称','"鼠"的拼音？','shǔ','sǔ','shù','sù','shǔ','第三声','简单'],
+    ['多选','生肖文化','龙象征什么？','权力','吉祥','邪恶','尊贵','权力,吉祥,尊贵','龙是吉祥象征','中等'],
+    ['判断','生肖文化','龙是吉祥的','正确','错误','','','正确','中国文化中龙代表吉祥','简单']
+  ];
+  downloadXlsx(rows, '试题导入模板');
+}
+function exportBackup(){
+  const data = { questions, wrong: wrongMap, favorites: [...favorites], history, exportTime: new Date().toISOString() };
+  const blob = new Blob([JSON.stringify(data,null,2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `十二生肖备份_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast('备份已下载','success');
+}
+
+// ============= 危险操作 =============
+function clearWrong(){
+  showModal(`<h3 class="text-lg font-bold mb-3">确认清空错题集？</h3><p class="text-sm text-[#999] mb-4">此操作不可恢复</p><div class="flex gap-3 justify-end"><button class="btn-outline text-sm" onclick="hideModal()">取消</button><button class="btn-gold text-sm bg-cr" onclick="wrongMap={};saveAll();hideModal();renderSettings();toast('已清空','success')">确认清空</button></div>`);
+}
+function clearHistory(){
+  showModal(`<h3 class="text-lg font-bold mb-3">确认清空练习记录？</h3><p class="text-sm text-[#999] mb-4">此操作不可恢复</p><div class="flex gap-3 justify-end"><button class="btn-outline text-sm" onclick="hideModal()">取消</button><button class="btn-gold text-sm bg-cr" onclick="history=[];saveAll();hideModal();renderSettings();toast('已清空','success')">确认清空</button></div>`);
+}
+function resetAll(){
+  showModal(`<h3 class="text-lg font-bold mb-3 text-cr">确认重置所有数据？</h3><p class="text-sm text-[#999] mb-4">将清空题库、错题、收藏、练习记录，恢复为默认题库</p><div class="flex gap-3 justify-end"><button class="btn-outline text-sm" onclick="hideModal()">取消</button><button class="btn-gold text-sm bg-cr" onclick="doResetAll()">确认重置</button></div>`);
+}
+function doResetAll(){
+  questions = JSON.parse(JSON.stringify(DEFAULT_Q));
+  wrongMap = {}; favorites = new Set(); history = [];
+  saveAll(); hideModal(); renderSettings(); toast('已重置为默认数据','success');
+}
+
+// ============= 工具函数 =============
+function esc(s){ if(s===null||s===undefined) return ''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function escAttr(s){ return String(s||'').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+function formatTime(ms){ const s=Math.floor(ms/1000); return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; }
+function formatTimeFull(sec){ return `${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`; }
+
+// ============= 初始化 =============
+function init(){
+  // 首次加载默认题库
+  if(!questions.length){
+    questions = JSON.parse(JSON.stringify(DEFAULT_Q));
+    saveAll();
+  }
+  initBg();
+  initNav();
+  navigate('dashboard');
+}
+init();
+</script>
+</body>
+</html>
